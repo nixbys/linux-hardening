@@ -17,6 +17,9 @@
 - The weekly toolbox/distrobox upgrade and the build-cache cleanup work again: they run
   as the user with `XDG_RUNTIME_DIR` set, skip users who are not logged in, and log which
   container failed (#51).
+- pam-u2f and USBGuard finish setting up on image-based systems: `pamu2fcfg` is installed
+  (or run from a toolbox on rpm-ostree), section 23 waits for the reboot instead of
+  writing an empty policy, and the suggested USBGuard commands work as written (#47).
 
 ## 1.1.0 — 2026-11-19
 

@@ -30,6 +30,14 @@ EOF
 	fi
 
 	pkg_install usbguard usbguard-tools
+	# rpm-ostree stages packages for the next boot, so usbguard cannot make a policy
+	# in this run; section 12 handles fail2ban the same way.
+	if ((IS_OSTREE && ! DRY_RUN)) && ! cmd_exists usbguard; then
+		warn "USBGuard is staged but not active yet on rpm-ostree. Reboot before generating the policy."
+		add_action_item 23 HIGH "USBGUARD_PENDING_REBOOT" \
+			"Reboot, plug in every USB device you use (keyboard, mouse, security keys), then re-run: sudo ./fedora-harden.sh --only 23"
+		return 0
+	fi
 	if ((DRY_RUN)); then
 		info "Would generate policy: usbguard generate-policy > /etc/usbguard/rules.conf"
 	else
@@ -40,7 +48,7 @@ EOF
 			warn "usbguard generate-policy failed — daemon may not be running yet or no USB devices enumerable."
 			rm -f "$tmp_usbguard" 2>/dev/null || true
 			add_action_item 23 HIGH "USBGUARD_POLICY_MISSING" \
-				"USBGuard policy not generated — reboot, plug in all USB devices, then run: sudo usbguard generate-policy > /etc/usbguard/rules.conf && sudo systemctl enable --now usbguard"
+				"USBGuard policy not generated — reboot, plug in all USB devices, then re-run: sudo ./fedora-harden.sh --only 23 (by hand: sudo sh -c 'usbguard generate-policy > /etc/usbguard/rules.conf' && sudo systemctl enable --now usbguard)"
 			return 0
 		fi
 		backup_file /etc/usbguard/rules.conf

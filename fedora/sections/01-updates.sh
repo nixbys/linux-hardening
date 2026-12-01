@@ -65,7 +65,15 @@ sec_01_updates() {
 		run "systemctl enable --now pcscd.socket || true"
 		ok "Hardware key support packages installed and pcscd.socket enabled."
 		if confirm "Install pam_u2f for PAM/sudo authentication via FIDO2/U2F key?"; then
-			pkg_install pam-u2f
+			# pamu2fcfg (key registration) is a separate package. rpm-ostree needs it only
+			# once, so it is not layered there: section 19 explains the toolbox route.
+			if ((IS_OSTREE)); then
+				pkg_install pam-u2f
+				add_action_item 1 MEDIUM "HWKEY_PAM_U2F_REBOOT" \
+					"pam-u2f is staged for the next boot. Reboot, then run: sudo ./fedora-harden.sh --only 19 to register your security key."
+			else
+				pkg_install pam-u2f pamu2fcfg
+			fi
 			info "pam_u2f installed — configure /etc/pam.d/ manually to add the U2F factor."
 			info "  Reference: https://developers.yubico.com/pam-u2f/"
 			add_action_item 1 MEDIUM "HWKEY_PAM_U2F" \
@@ -80,11 +88,12 @@ sec_01_updates() {
 		printf '%s║  • Plug in your hardware key BEFORE section 23 runs so it     ║%s\n' "$C_YEL" "$C_RST"
 		printf '%s║    gets added to the allowlist automatically.                ║%s\n' "$C_YEL" "$C_RST"
 		printf '%s║  • If you miss it, run afterwards:                           ║%s\n' "$C_YEL" "$C_RST"
-		printf '%s║     sudo usbguard generate-policy >> /etc/usbguard/rules.conf║%s\n' "$C_YEL" "$C_RST"
+		printf '%s║     sudo usbguard list-devices --blocked                     ║%s\n' "$C_YEL" "$C_RST"
+		printf '%s║     sudo usbguard allow-device <ID> --permanent              ║%s\n' "$C_YEL" "$C_RST"
 		printf '%s║    or use the USBGuard GUI / CLI to allow the device.        ║%s\n' "$C_YEL" "$C_RST"
 		printf '%s╚══════════════════════════════════════════════════════════════╝%s\n\n' "$C_YEL" "$C_RST"
 		add_action_item 1 HIGH "HWKEY_USBGUARD_READY" \
-			"Hardware security key support enabled: ensure your key is plugged in BEFORE section 23 (USBGuard) runs so it is added to the allowlist. If missed, run: sudo usbguard generate-policy >> /etc/usbguard/rules.conf"
+			"Hardware security key support enabled: ensure your key is plugged in BEFORE section 23 (USBGuard) runs so it is added to the allowlist. If missed, find it with: sudo usbguard list-devices --blocked, then allow it with: sudo usbguard allow-device <ID> --permanent"
 	fi
 	_phone_home_off
 	_firmware_security_report

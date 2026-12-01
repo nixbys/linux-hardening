@@ -196,7 +196,8 @@ _flathub_verified() {
 _security_key_login() {
 	local user="${TARGET_USER:-${SUDO_USER:-}}" home keys
 	[[ -n "$user" && "$user" != root ]] || return 0
-	cmd_exists pamu2fcfg && cmd_exists authselect || return 0 # section 1 installs pam-u2f for key owners
+	cmd_exists authselect || return 0
+	compgen -G '/usr/lib*/security/pam_u2f.so' >/dev/null || return 0 # section 1 installs pam-u2f for key owners
 	if authselect current 2>/dev/null | grep -q 'with-pam-u2f'; then
 		SETUP_CHOICES[PAM_U2F]=yes
 		return 0
@@ -214,6 +215,12 @@ _security_key_login() {
 	keys="$home/.config/Yubico/u2f_keys"
 	if ((DRY_RUN)); then
 		info "Would register $user's security key ($keys) and run: authselect enable-feature with-pam-u2f-2fa"
+		return 0
+	fi
+	if [[ ! -s "$keys" ]] && ! cmd_exists pamu2fcfg; then
+		warn "pamu2fcfg is not installed, so your security key cannot be registered yet."
+		add_action_item 19 MEDIUM "PAM_U2F_REGISTER" \
+			"Register your security key, then re-run: sudo ./fedora-harden.sh --only 19. Install pamu2fcfg (sudo dnf install pamu2fcfg), or on rpm-ostree run it from a toolbox without layering it: toolbox run sudo dnf install -y pamu2fcfg. Then, as $user and without sudo (so the file stays yours): mkdir -p '$home/.config/Yubico' && toolbox run pamu2fcfg -u '$user' > '$keys'"
 		return 0
 	fi
 	if [[ ! -s "$keys" ]]; then
