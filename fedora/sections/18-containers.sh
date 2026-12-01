@@ -116,20 +116,31 @@ EOF
 	# ── System image policy: reject pulls from unregistered registries ────────
 	# Default Fedora policy is 'insecureAcceptAnything' for all registries.
 	# Hardened policy sets default to 'reject' and explicitly allows trusted sources.
-	local policy_file="/etc/containers/policy.json"
+	local policy_file="/etc/containers/policy.json" vendor_policy="/usr/share/containers/policy.json"
 	# Merge, never replace: image-based systems sign their own updates in this file
 	# (e.g. Universal Blue: sigstoreSigned for ghcr.io/ublue-os); replacing it would
 	# drop that check. Only the catch-all for unknown registries becomes "reject",
 	# and the trusted registries are added if they are missing.
-	if [[ ! -f "$policy_file" ]]; then
-		warn "Container image policy file not found at $policy_file — skipping policy hardening."
+	# Current Fedora ships the default only in /usr/share; a copy in /etc overrides it.
+	# backup_file records the new file, so --rollback deletes it again.
+	local policy_src="$policy_file"
+	if [[ ! -f "$policy_file" && -f "$vendor_policy" ]]; then
+		if ((DRY_RUN)); then
+			info "Would copy $vendor_policy to $policy_file before hardening it"
+			policy_src="$vendor_policy"
+		elif backup_file "$policy_file" && run "install -m 644 '$vendor_policy' '$policy_file'"; then
+			ok "Copied the shipped image policy to $policy_file"
+		fi
+	fi
+	if [[ ! -f "$policy_src" ]]; then
+		warn "Container image policy file not found at $policy_file or $vendor_policy — skipping policy hardening."
 	elif ! have_cmd python3; then
 		add_action_item 18 LOW "CONTAINER_POLICY_REVIEW" \
 			"Review /etc/containers/policy.json: unknown registries should be rejected (python3 is needed to edit it safely)."
 	else
 		local policy_state
 		policy_state="$(
-			python3 - "$policy_file" <<'PY' 2>/dev/null || echo error
+			python3 - "$policy_src" <<'PY' 2>/dev/null || echo error
 import json, sys
 p = json.load(open(sys.argv[1]))
 docker = p.get("transports", {}).get("docker", {})

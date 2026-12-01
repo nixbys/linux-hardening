@@ -20,6 +20,9 @@
 - pam-u2f and USBGuard finish setting up on image-based systems: `pamu2fcfg` is installed
   (or run from a toolbox on rpm-ostree), section 23 waits for the reboot instead of
   writing an empty policy, and the suggested USBGuard commands work as written (#47).
+- Section 18 hardens the container image policy on current Fedora, where the default
+  ships only in `/usr/share/containers/policy.json`: it copies it to `/etc` first, and
+  `--rollback` deletes that copy (#52).
 
 ## 1.1.0 — 2026-11-19
 
