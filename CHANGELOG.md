@@ -14,6 +14,9 @@
 - Flatpak installs and updates, and the firmware checks, no longer freeze the run in
   terminal or `--gui` mode: `timeout` keeps them in the foreground, gives them no stdin,
   and kills them if they ignore the time limit (#48).
+- The weekly toolbox/distrobox upgrade and the build-cache cleanup work again: they run
+  as the user with `XDG_RUNTIME_DIR` set, skip users who are not logged in, and log which
+  container failed (#51).
 
 ## 1.1.0 — 2026-11-19
 
