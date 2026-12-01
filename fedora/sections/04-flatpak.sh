@@ -12,9 +12,9 @@ sec_04_flatpak() {
 	else
 		info "Flatpak already present."
 	fi
-	run "timeout 120 flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo" ||
+	run "timeout --foreground -k 30 120 flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo </dev/null" ||
 		warn "Could not add the Flathub remote (network?) — Flatpak installs below may fail."
-	run "timeout 1800 flatpak update -y || true"
+	run "timeout --foreground -k 30 1800 flatpak update --noninteractive </dev/null || true"
 	if confirm "Install Flatseal (graphical Flatpak permission manager)?"; then
 		flatpak_install_or_update flathub com.github.tchx84.Flatseal
 	fi

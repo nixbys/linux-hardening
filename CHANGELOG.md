@@ -11,6 +11,9 @@
   with a short "before you start".
 - `--rollback` removes packages from a run killed during `dnf install`: the request is
   journalled before dnf runs, the full installed set after it (#44).
+- Flatpak installs and updates, and the firmware checks, no longer freeze the run in
+  terminal or `--gui` mode: `timeout` keeps them in the foreground, gives them no stdin,
+  and kills them if they ignore the time limit (#48).
 
 ## 1.1.0 — 2026-11-19
 

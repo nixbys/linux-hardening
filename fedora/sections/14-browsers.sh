@@ -36,7 +36,7 @@ _harden_firefox() {
 		info "Detected native RPM Firefox. Keeping it installed, but Flatpak Firefox remains the hardened preferred browser."
 	fi
 
-	run "timeout 120 flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo" ||
+	run "timeout --foreground -k 30 120 flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo </dev/null" ||
 		warn "Could not add the Flathub remote (network?) — Flatpak installs below may fail."
 	flatpak_install_or_update flathub org.mozilla.firefox
 

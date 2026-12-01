@@ -21,8 +21,8 @@ sec_01_updates() {
 	fi
 	if cmd_exists fwupdmgr; then
 		info "Refreshing fwupd metadata and checking for firmware updates..."
-		run "timeout 300 fwupdmgr refresh --force || true"
-		run "timeout 300 fwupdmgr get-updates || true"
+		run "timeout --foreground -k 30 300 fwupdmgr refresh --force </dev/null || true"
+		run "timeout --foreground -k 30 300 fwupdmgr get-updates </dev/null || true"
 		info "Apply firmware updates with: sudo fwupdmgr update"
 	fi
 
@@ -56,7 +56,7 @@ sec_01_updates() {
 			# on its own instead of a layer re-applied to every image.
 			pkg_install pcsc-lite pcsc-lite-libs opensc libfido2
 			if cmd_exists flatpak; then
-				run "timeout 120 flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo" || true
+				run "timeout --foreground -k 30 120 flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo </dev/null" || true
 				flatpak_install_or_update flathub com.yubico.yubioath
 			fi
 		else
@@ -118,7 +118,7 @@ _firmware_security_report() {
 		return 0
 	}
 	local out level failed
-	out="$(timeout 60 fwupdmgr security --force --no-unreported-check 2>/dev/null)" || return 0
+	out="$(timeout --foreground -k 10 60 fwupdmgr security --force --no-unreported-check </dev/null 2>/dev/null)" || return 0
 	level="$(grep -oE 'HSI:[0-9]+' <<<"$out" | head -n 1)"
 	[[ -n "$level" ]] && info "Firmware security (fwupd Host Security ID): $level"
 	failed="$(grep -E '✘' <<<"$out" | sed 's/^[[:space:]]*//' | head -n 5 | paste -sd';' - | sed 's/;/; /g')"
