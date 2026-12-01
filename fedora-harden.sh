@@ -16,7 +16,7 @@
 #    • Full desktop environment support: KDE Plasma, GNOME, Budgie, Cinnamon,
 #      MATE, XFCE, LXQt, Sway, Hyprland, i3 — with per-DE privacy/screen-lock
 #      settings configured from the CLI
-#    • Firefox Flatpak hardening with arkenfox + 3 security extensions (uBlock, LocalCDN, Containers)
+#    • Firefox Flatpak hardening with arkenfox + uBlock Origin
 #    • VPN detection (WireGuard, NetworkManager, Mullvad, ProtonVPN) with
 #      recommendations when absent (Mullvad/ProtonVPN/IVPN per privacyguides.org)
 #    • Firmware and CPU microcode updates via fwupd (privacyguides.org)
@@ -111,8 +111,8 @@
 #            Hyprland   (hypridle.conf)
 #            i3         (xss-lock + i3lock drop-in via config.d/)
 #            LXQt/Lazurite (lxqt-screensaver.conf + lxqt-powermanagement.conf)
-#    14  Firefox Flatpak + arkenfox + extensions (uBlock Origin, LocalCDN,
-#        Multi-Account Containers) + VPN detection + recommendations
+#    14  Firefox Flatpak + arkenfox + uBlock Origin + VPN detection
+#        + recommendations
 #    15  WireGuard tunnel from a provider config (--wireguard-config), with a kill
 #        switch and DNS through the tunnel; does nothing without a config
 #    16  ClamAV + freshclam + weekly scan of /home (on-access opt-in);

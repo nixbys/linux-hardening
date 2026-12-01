@@ -23,6 +23,12 @@
 - Section 18 hardens the container image policy on current Fedora, where the default
   ships only in `/usr/share/containers/policy.json`: it copies it to `/etc` first, and
   `--rollback` deletes that copy (#52).
+- Section 14 finds Flatpak Firefox profiles in the current `config/mozilla/firefox`
+  layout (falling back to `.mozilla/firefox`), so arkenfox is applied instead of skipped. The
+  extension policy now goes where Flatpak Firefox reads it, the
+  `org.mozilla.firefox.systemconfig` extension directory, instead of a folder it ignored. It
+  installs only uBlock Origin: LocalCDN and Multi-Account Containers are dropped, following
+  arkenfox's extension guidance (#53).
 
 ## 1.1.0 — 2026-11-19
 

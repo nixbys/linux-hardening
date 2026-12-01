@@ -2,9 +2,10 @@
 # ============================================================================
 #  SECTION 14 — Browsers
 # ============================================================================
-# 14a  Firefox Flatpak with arkenfox and three extensions (uBlock Origin, LocalCDN,
-#      Multi-Account Containers); the enterprise policy also turns off telemetry,
-#      studies and Pocket.
+# 14a  Firefox Flatpak with arkenfox and uBlock Origin; the enterprise policy also
+#      turns off telemetry, studies and Pocket. No other extensions: arkenfox advises
+#      against LocalCDN/Decentraleyes, and each extension adds attack surface.
+#      Source: arkenfox wiki, Extensions (https://github.com/arkenfox/user.js/wiki/4.1-Extensions).
 # 14b  Checks for an active VPN and recommends one when there is none.
 # 14c  Brave, Chromium and Chrome, when installed: an admin policy that turns off
 #      their telemetry and extras and turns on their tracking protections.
@@ -16,6 +17,20 @@ sec_14_browsers() {
 	_vpn_check
 	_chromium_policies
 	_offer_private_browsers
+}
+
+# Flatpak Firefox keeps its profiles in config/mozilla/firefox (XDG layout);
+# older installs still use .mozilla/firefox. Use whichever has profiles.ini,
+# else the current layout.
+firefox_flatpak_root() {
+	local app="$1/.var/app/org.mozilla.firefox" d
+	for d in "$app/config/mozilla/firefox" "$app/.mozilla/firefox"; do
+		[[ -f "$d/profiles.ini" ]] && {
+			printf '%s\n' "$d"
+			return 0
+		}
+	done
+	printf '%s\n' "$app/config/mozilla/firefox"
 }
 
 # _harden_firefox - 14a: Firefox Flatpak, arkenfox and the enterprise policy.
@@ -56,12 +71,14 @@ _harden_firefox() {
 		warn "Could not resolve home directory for $ff_user; skipping Firefox profile hardening."
 		return 0
 	fi
-	ff_root="$home/.var/app/org.mozilla.firefox/.mozilla/firefox"
+	ff_root="$(firefox_flatpak_root "$home")"
 	profiles_ini="$ff_root/profiles.ini"
 
 	# Ensure profile scaffolding exists; if not, ask Firefox to create one.
 	if [[ ! -f "$profiles_ini" ]]; then
 		run "sudo -u '$ff_user' flatpak run --command=firefox org.mozilla.firefox -CreateProfile hardening-default || true"
+		ff_root="$(firefox_flatpak_root "$home")"
+		profiles_ini="$ff_root/profiles.ini"
 	fi
 
 	if [[ ! -f "$profiles_ini" ]]; then
@@ -134,13 +151,26 @@ ARKOVERRIDES
 
 	# Install requested extensions via Firefox enterprise policy.
 	local policy_dir policy_file
-	policy_dir="$ff_root/distribution"
+	# Flatpak Firefox cannot read /etc/firefox/policies or a profile folder; it reads
+	# policies only from the org.mozilla.firefox.systemconfig extension, which the
+	# host provides as a plain directory (mounted at /app/etc/firefox in the sandbox).
+	local ff_ref ff_arch ff_branch ext_base="/var/lib/flatpak/extension" policy_owner=root
+	ff_ref="$(flatpak info -r org.mozilla.firefox 2>/dev/null)"
+	IFS=/ read -r _ _ ff_arch ff_branch <<<"$ff_ref"
+	ff_arch="${ff_arch:-$(flatpak --default-arch 2>/dev/null)}"
+	ff_branch="${ff_branch:-stable}"
+	if ! flatpak --system info org.mozilla.firefox &>/dev/null; then
+		ext_base="$home/.local/share/flatpak/extension" # installed with --user
+		policy_owner="$ff_user"
+	fi
+	policy_dir="$ext_base/org.mozilla.firefox.systemconfig/$ff_arch/$ff_branch/policies"
 	policy_file="$policy_dir/policies.json"
 
 	if ((DRY_RUN)); then
 		info "Would write Firefox extension policy to $policy_file"
 	else
-		install -d -m 0700 -o "$ff_user" -g "$ff_user" "$policy_dir" 2>/dev/null || true
+		backup_file "$policy_file" || return 0
+		install -d -m 0755 -o "$policy_owner" -g "$policy_owner" "$policy_dir" 2>/dev/null || true
 		local tmp_policy="/tmp/firefox-policies-$$-$RANDOM-$SECONDS.json"
 		register_tmp "$tmp_policy"
 		if ! cat 2>/dev/null >"$tmp_policy" <<'EOF'
@@ -153,9 +183,7 @@ ARKOVERRIDES
     "OverridePostUpdatePage": "",
     "Extensions": {
       "Install": [
-        "https://addons.mozilla.org/firefox/downloads/latest/ublock-origin/latest.xpi",
-        "https://addons.mozilla.org/firefox/downloads/latest/localcdn-fork-of-decentraleyes/latest.xpi",
-        "https://addons.mozilla.org/firefox/downloads/latest/multi-account-containers/latest.xpi"
+        "https://addons.mozilla.org/firefox/downloads/latest/ublock-origin/latest.xpi"
       ]
     },
     "ExtensionSettings": {
@@ -171,7 +199,7 @@ EOF
 			rm -f "$tmp_policy" 2>/dev/null || true
 			return 1
 		fi
-		if ! install -m 0600 -o "$ff_user" -g "$ff_user" "$tmp_policy" "$policy_file" 2>/dev/null; then
+		if ! install -m 0644 -o "$policy_owner" -g "$policy_owner" "$tmp_policy" "$policy_file" 2>/dev/null; then
 			warn "Failed to install Firefox policy (filesystem may be read-only)"
 			rm -f "$tmp_policy" 2>/dev/null || true
 			return 1
@@ -181,7 +209,7 @@ EOF
 	fi
 
 	run "sudo -u '$ff_user' xdg-settings set default-web-browser org.mozilla.firefox.desktop || true"
-	info "Firefox hardening complete for user '$ff_user' (Flatpak + arkenfox + uBlock Origin/LocalCDN/Multi-Account Containers policy + telemetry disabled)."
+	info "Firefox hardening complete for user '$ff_user' (Flatpak + arkenfox + uBlock Origin policy + telemetry disabled)."
 	info "Restart Firefox to apply enterprise policy installs and arkenfox preferences."
 
 }
@@ -194,7 +222,7 @@ _vpn_check() {
 	_vpn_user="${TARGET_USER:-${SUDO_USER:-}}"
 	if [[ -n "$_vpn_user" && "$_vpn_user" != root ]]; then
 		_vpn_home="$(user_home "$_vpn_user")"
-		[[ -n "$_vpn_home" ]] && ff_root="$_vpn_home/.var/app/org.mozilla.firefox/.mozilla/firefox"
+		[[ -n "$_vpn_home" ]] && ff_root="$(firefox_flatpak_root "$_vpn_home")"
 	fi
 
 	# Check for WireGuard interfaces
