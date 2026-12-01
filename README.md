@@ -10,6 +10,8 @@ desktop, then applies 24 sections in dependency order. Every change is journaled
 `--rollback` can undo a run, and a second run changes nothing. It runs as root and
 touches SSH, PAM, the kernel and the firewall: read the `--dry-run` output first.
 
+![The --gui window during a run: sections on the left, progress, a notice and the live activity log](docs/screenshots/running.png)
+
 ## Sections at a Glance
 
 | # | Section | Notes |
