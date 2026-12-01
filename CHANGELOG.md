@@ -29,6 +29,9 @@
   `org.mozilla.firefox.systemconfig` extension directory, instead of a folder it ignored. It
   installs only uBlock Origin: LocalCDN and Multi-Account Containers are dropped, following
   arkenfox's extension guidance (#53).
+- Releases after 1.1.0 are named `linux-hardening`: the tarball is
+  `linux-hardening-<version>.tar.gz`. The README download example still uses the 1.1.0
+  name until the next release updates it.
 
 ## 1.1.0 — 2026-11-19
 
