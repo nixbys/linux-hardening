@@ -217,10 +217,13 @@ config file, section 15 does nothing.
 
 During **Section 1**, the script will ask if you use a hardware security key (YubiKey, FIDO2, PIV, etc.). If yes, it installs `pcsc-lite`, `opensc`, `libfido2`, `yubico-piv-tool`, and `yubikey-manager`, and optionally sets up `pam-u2f`. On image-based systems it layers only the drivers (and `pam-u2f`) and installs the Yubico Authenticator Flatpak instead of the management tools.
 
-> ⚠️ **Important:** If you use a hardware key, plug it in **before Section 23 (USBGuard) runs** so it is automatically added to the allowlist. If you miss it, run:
+> ⚠️ **Important:** If you use a hardware key, plug it in **before Section 23 (USBGuard) runs** so it is automatically added to the allowlist. If you miss it, plug it in and allow it:
 > ```bash
-> sudo usbguard generate-policy >> /etc/usbguard/rules.conf
+> sudo usbguard list-devices --blocked
+> sudo usbguard allow-device <ID> --permanent
 > ```
+
+Registering the key for `pam-u2f` needs `pamu2fcfg`. On image-based systems it is not layered: section 19 shows how to run it from a toolbox. On image-based systems USBGuard and `pam-u2f` are only usable after a reboot; the run leaves a follow-up to reboot and re-run sections 19 and 23.
 
 ## Container Security (Section 18)
 

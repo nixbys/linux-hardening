@@ -11,6 +11,24 @@
   with a short "before you start".
 - `--rollback` removes packages from a run killed during `dnf install`: the request is
   journalled before dnf runs, the full installed set after it (#44).
+- Flatpak installs and updates, and the firmware checks, no longer freeze the run in
+  terminal or `--gui` mode: `timeout` keeps them in the foreground, gives them no stdin,
+  and kills them if they ignore the time limit (#48).
+- The weekly toolbox/distrobox upgrade and the build-cache cleanup work again: they run
+  as the user with `XDG_RUNTIME_DIR` set, skip users who are not logged in, and log which
+  container failed (#51).
+- pam-u2f and USBGuard finish setting up on image-based systems: `pamu2fcfg` is installed
+  (or run from a toolbox on rpm-ostree), section 23 waits for the reboot instead of
+  writing an empty policy, and the suggested USBGuard commands work as written (#47).
+- Section 18 hardens the container image policy on current Fedora, where the default
+  ships only in `/usr/share/containers/policy.json`: it copies it to `/etc` first, and
+  `--rollback` deletes that copy (#52).
+- Section 14 finds Flatpak Firefox profiles in the current `config/mozilla/firefox`
+  layout (falling back to `.mozilla/firefox`), so arkenfox is applied instead of skipped. The
+  extension policy now goes where Flatpak Firefox reads it, the
+  `org.mozilla.firefox.systemconfig` extension directory, instead of a folder it ignored. It
+  installs only uBlock Origin: LocalCDN and Multi-Account Containers are dropped, following
+  arkenfox's extension guidance (#53).
 
 ## 1.1.0 — 2026-11-19
 

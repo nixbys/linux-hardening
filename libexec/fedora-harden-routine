@@ -80,6 +80,16 @@ wait_for_quiet() {
 
 human_users() { getent passwd | awk -F: '$3 >= 1000 && $3 < 60000 && $7 !~ /(nologin|false)$/ {print $1}'; }
 
+# as_user <user> <cmd...> — run as a user with their runtime dir (toolbox and rootless
+# podman need XDG_RUNTIME_DIR, which runuser does not set). Fails if they have no session.
+as_user() {
+    local u="$1" rt
+    shift
+    rt="/run/user/$(id -u "$u")"
+    [[ -d "$rt" ]] || return 2
+    runuser -u "$u" -- env XDG_RUNTIME_DIR="$rt" "$@"
+}
+
 cmd_detect() {
     local found=(everyday) f
     local flatpaks
@@ -209,24 +219,39 @@ cmd_drift() {
 
 cmd_boxes() {
     wait_for_quiet || return 0
-    local u
+    local u c rc=0
     for u in $(human_users); do
+        [[ -d "/run/user/$(id -u "$u")" ]] || {
+            say NOTE "skipped the boxes of $u (not logged in)"
+            continue
+        }
         if command -v distrobox >/dev/null; then
-            runuser -u "$u" -- distrobox upgrade --all >/dev/null 2>&1 && say DONE "upgraded the boxes of $u"
+            if as_user "$u" distrobox upgrade --all </dev/null >/dev/null 2>&1; then
+                say DONE "upgraded the boxes of $u"
+            else
+                say ATTENTION "distrobox upgrade of $u failed"
+                rc=1
+            fi
         elif command -v toolbox >/dev/null; then
-            local c
-            for c in $(runuser -u "$u" -- podman ps -a --filter label=com.github.containers.toolbox=true --format '{{.Names}}' 2>/dev/null); do
-                runuser -u "$u" -- toolbox run -c "$c" sudo dnf -y -q upgrade >/dev/null 2>&1 && say DONE "upgraded toolbox $c of $u"
+            for c in $(as_user "$u" podman ps -a --filter label=com.github.containers.toolbox=true --format '{{.Names}}' 2>/dev/null); do
+                if as_user "$u" toolbox run -c "$c" sudo dnf -y -q upgrade </dev/null >/dev/null 2>&1; then
+                    say DONE "upgraded toolbox $c of $u"
+                else
+                    say ATTENTION "upgrade of toolbox $c of $u failed"
+                    rc=1
+                fi
             done
         fi
     done
+    return "$rc"
 }
 
 cmd_devclean() {
     wait_for_quiet || return 0
     local u
     for u in $(human_users); do
-        runuser -u "$u" -- podman system prune -f --filter until=720h >/dev/null 2>&1 && say DONE "removed old container build cache of $u"
+        [[ -d "/run/user/$(id -u "$u")" ]] || continue
+        as_user "$u" podman system prune -f --filter until=720h >/dev/null 2>&1 && say DONE "removed old container build cache of $u"
     done
 }
 

@@ -214,19 +214,19 @@ flatpak_install_or_update() {
 		# use different SHA representations and will never match even when the app is
 		# current, causing an endless "update available" → no-op update loop.
 		# --no-pull checks against the locally cached remote metadata (no download).
-		update_check=$(flatpak update --no-pull -y "${app_id}" 2>&1 || true)
+		update_check=$(flatpak update --no-pull -y "${app_id}" </dev/null 2>&1 || true)
 		if [[ "${update_check}" =~ ([Nn]othing[[:space:]]to[[:space:]]update|[Uu]p[[:space:]]to[[:space:]]date|[Nn]othing[[:space:]]to[[:space:]]do) ]]; then
 			info "Flatpak ${app_id}: already up-to-date (${origin}) — skipping."
 			return 0
 		fi
 		info "Flatpak ${app_id}: update available (${origin}) — updating."
-		flatpak update -y "${app_id}" 2>/dev/null ||
+		timeout --foreground -k 30 1800 flatpak update --noninteractive "${app_id}" </dev/null 2>/dev/null ||
 			warn "Flatpak update of ${app_id} failed — will retry next run."
 		return 0
 	fi
 
 	info "Flatpak ${app_id}: not installed — installing from ${remote}."
-	if ! timeout 1800 flatpak install -y "${remote}" "${app_id}" 2>/dev/null; then
+	if ! timeout --foreground -k 30 1800 flatpak install --system --noninteractive "${remote}" "${app_id}" </dev/null 2>/dev/null; then
 		warn "Flatpak ${app_id} install failed."
 		add_action_item "4" "MEDIUM" \
 			"FLATPAK_INSTALL_FAILED_${app_id//[^a-zA-Z0-9]/_}" \
