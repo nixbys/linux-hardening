@@ -71,12 +71,12 @@ Each release ships a tarball, its checksum and a signed build attestation, so yo
 can check what you're about to run as root:
 
 ```bash
-v=1.1.0
-curl -LO https://github.com/nixbys/linux-hardening/releases/download/v$v/fedora-hardening-$v.tar.gz
+v=1.2.0
+curl -LO https://github.com/nixbys/linux-hardening/releases/download/v$v/linux-hardening-$v.tar.gz
 curl -LO https://github.com/nixbys/linux-hardening/releases/download/v$v/SHA256SUMS
 sha256sum -c SHA256SUMS
-gh attestation verify fedora-hardening-$v.tar.gz -R nixbys/linux-hardening   # built by this repo's CI
-tar xzf fedora-hardening-$v.tar.gz && cd fedora-hardening-$v
+gh attestation verify linux-hardening-$v.tar.gz -R nixbys/linux-hardening   # built by this repo's CI
+tar xzf linux-hardening-$v.tar.gz && cd linux-hardening-$v
 ```
 
 Releases up to 1.1.0 were built before the repository was renamed from
