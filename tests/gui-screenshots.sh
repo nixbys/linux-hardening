@@ -52,33 +52,33 @@ ev $'MODE\tApplying changes'
 while read -r n title; do
     ev "PLAN	$n	$title" 0
 done <<'PLAN'
-2 System updates
-3 Automatic security updates
-6 Secure Boot verification
-13 Flatpak + Flathub
-4 SELinux (verify enforcing + install tools)
-5 firewalld — drop-by-default
+1 System updates
+2 Automatic security updates
+3 Secure Boot verification
+4 Flatpak + Flathub
+5 SELinux (verify enforcing + install tools)
+6 firewalld — drop-by-default
 7 SSH hardening
-17 WireGuard tunnel with kill switch
-24 Your routine
-25 Home snapshots
+15 WireGuard tunnel with kill switch
+19 Your routine
+20 Home snapshots
 PLAN
-ev $'SECTION\t2\tSystem updates'
+ev $'SECTION\t1\tSystem updates'
 ev $'LOG\tinfo\tChecking for updates'
 ev $'LOG\trun\tdnf -y upgrade --refresh'
 for p in "Updating and loading repositories:" " Fedora 44 - x86_64 - Updates   100% |  41.3 KiB/s |  21.6 KiB" "Nothing to do."; do ev "LOG	out	$p"; done
 ev $'LOG\tok\tSystem is up to date.' 0.4
-ev $'SECTION\t3\tAutomatic security updates'
+ev $'SECTION\t2\tAutomatic security updates'
 ev $'LOG\trun\tsystemctl enable --now dnf5-automatic.timer'
 ev $'LOG\tok\tAutomatic security updates: applied daily at 06:00.' 0.4
-ev $'SECTION\t6\tSecure Boot verification'
+ev $'SECTION\t3\tSecure Boot verification'
 ev $'LOG\twarn\tSecure Boot is disabled in the firmware. Enable it in the UEFI setup.' 0.4
-ev $'SECTION\t13\tFlatpak + Flathub'
+ev $'SECTION\t4\tFlatpak + Flathub'
 ev $'LOG\trun\tflatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo'
 ev $'LOG\tok\tFlathub enabled; global Flatpak restrictions applied.' 0.4
-ev $'SECTION\t4\tSELinux (verify enforcing + install tools)'
+ev $'SECTION\t5\tSELinux (verify enforcing + install tools)'
 ev $'LOG\tok\tSELinux is enforcing (targeted policy).' 0.4
-ev $'SECTION\t5\tfirewalld — drop-by-default'
+ev $'SECTION\t6\tfirewalld — drop-by-default'
 ev $'LOG\tinfo\tDefault zone: drop. Allowing DHCPv6 client only.'
 ev $'LOG\trun\tfirewall-cmd --permanent --set-default-zone=drop'
 ev $'NOTICE\twarning\tUSBGuard can block unapproved USB devices, including keyboard and mouse.\\nConnect every device you need before section 23 runs.' 0.6
@@ -96,17 +96,17 @@ capture stop
 xdotool key Escape
 sleep 0.5
 
-ev $'SECTION\t17\tWireGuard tunnel with kill switch'
+ev $'SECTION\t15\tWireGuard tunnel with kill switch'
 ev $'LOG\terror\tWireGuard tunnel wg0 did not start: journalctl -u wg-quick@wg0'
-ev $'SECTION\t24\tYour routine'
+ev $'SECTION\t19\tYour routine'
 ev $'LOG\tok\tUpkeep timers set for: gaming, dev.'
-ev $'SECTION\t25\tHome snapshots'
+ev $'SECTION\t20\tHome snapshots'
 ev $'LOG\tok\tHome snapshots: hourly while this machine is in active use.'
 ev $'SUMMARY\tFedora hardening finished.\t3 items need follow-up. A reboot is recommended.\\n\\nLog: journalctl -t fedora-harden FH_SESSION=20261115-101500\\nBackups: /root/harden-backups-20261115-101500'
 ev $'ITEMS'
-ev $'ITEM\tHIGH\tS17\tWireGuard tunnel wg0 did not start. Check: journalctl -u wg-quick@wg0'
-ev $'ITEM\tMEDIUM\tS6\tSecure Boot is disabled. Enable it in the UEFI firmware setup, then check: mokutil --sb-state'
-ev $'ITEM\tLOW\tS16\tReview the arkenfox defaults and add local exceptions in user-overrides.js.'
+ev $'ITEM\tHIGH\tS15\tWireGuard tunnel wg0 did not start. Check: journalctl -u wg-quick@wg0'
+ev $'ITEM\tMEDIUM\tS3\tSecure Boot is disabled. Enable it in the UEFI firmware setup, then check: mokutil --sb-state'
+ev $'ITEM\tLOW\tS14\tReview the arkenfox defaults and add local exceptions in user-overrides.js.'
 ev $'END\t0\tFinished. A reboot is recommended to apply kernel, sysctl and PAM changes.' 0.6
 capture summary
 

@@ -17,7 +17,7 @@ ARG FEDORA_FULL_IMAGE=registry.fedoraproject.org/fedora:${FEDORA_VERSION}
 # ============================================================================
 FROM ${FEDORA_IMAGE} AS base
 LABEL description="Fedora hardening script testing container - minimal footprint"
-LABEL maintainer="fedora-hardening-project"
+LABEL maintainer="linux-hardening-project"
 
 # fedora-minimal already sets tsflags=nodocs; weak deps are disabled per-transaction.
 RUN set -e && \

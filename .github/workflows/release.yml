@@ -64,7 +64,7 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          name="fedora-hardening-$VERSION"
+          name="linux-hardening-$VERSION"
           git archive --format=tar.gz --prefix="$name/" -o "$name.tar.gz" "$TAG"
           sha256sum "$name.tar.gz" > SHA256SUMS
           cat SHA256SUMS
@@ -72,7 +72,7 @@ jobs:
       - name: Attest the build
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
         with:
-          subject-path: fedora-hardening-${{ steps.meta.outputs.version }}.tar.gz
+          subject-path: linux-hardening-${{ steps.meta.outputs.version }}.tar.gz
 
       - name: Publish
         env:
@@ -82,5 +82,5 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          gh release create "$TAG" "fedora-hardening-$VERSION.tar.gz" SHA256SUMS \
-            --title "fedora-hardening $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag
+          gh release create "$TAG" "linux-hardening-$VERSION.tar.gz" SHA256SUMS \
+            --title "linux-hardening $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag

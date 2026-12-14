@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 — 2026-12-13
 
 - The repository is now `nixbys/linux-hardening` (GitHub redirects the old name). Links
   and clone commands use the new name; releases up to 1.1.0 still verify with
@@ -29,6 +29,8 @@
   `org.mozilla.firefox.systemconfig` extension directory, instead of a folder it ignored. It
   installs only uBlock Origin: LocalCDN and Multi-Account Containers are dropped, following
   arkenfox's extension guidance (#53).
+- Releases from 1.2.0 on are named `linux-hardening`: the tarball is
+  `linux-hardening-<version>.tar.gz`, and the README download example uses it.
 
 ## 1.1.0 — 2026-11-19
 

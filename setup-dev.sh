@@ -45,7 +45,7 @@ DRY_RUN=0
 
 show_help() {
     cat <<EOF
-Set up the development environment for the fedora-hardening project
+Set up the development environment for the linux-hardening project
 
 USAGE:
     ./setup-dev.sh [OPTIONS]
