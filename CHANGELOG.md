@@ -8,6 +8,8 @@
 - Drift check: `fedora-harden-routine drift-accept` keeps a change on purpose by renewing
   the baseline, nothing else; a re-run of fedora-harden.sh drops services that were
   stopped on purpose; the alert names both choices (#58).
+- Flathub verified-only: the question says installed unverified apps stop getting
+  updates, and after the change the script names any that did (#56).
 
 ## 1.2.0 — 2026-12-13
 
