@@ -121,9 +121,13 @@ _ostree_integrity() {
 # changes, so the unit shows as failed (systemctl --failed) until reviewed.
 # Accept the current state as the new baseline:
 #   sudo sh -c 'ostree admin config-diff | sort > /var/lib/fedora-harden/etc-baseline.txt'
+# Generated files are left out: updates rebuild them, so they are not changes to
+# configuration. ld.so.cache comes from ldconfig, pki/ca-trust/extracted/ from
+# update-ca-trust; their sources (ld.so.conf*, pki/ca-trust/source/) are still checked.
+generated='[[:space:]](ld\.so\.cache|pki/ca-trust/extracted/.*)$'
 baseline=/var/lib/fedora-harden/etc-baseline.txt
 [ -r "$baseline" ] || { echo "No baseline at $baseline"; exit 0; }
-new=$(ostree admin config-diff 2>/dev/null | sort | comm -13 "$baseline" -)
+new=$(ostree admin config-diff 2>/dev/null | grep -Ev "$generated" | sort | comm -13 "$baseline" -)
 if [ -n "$new" ]; then
 	printf '%s\n' "$new" | logger -t fedora-harden-etc -p auth.warning
 	printf 'Changed in /etc since the baseline:\n%s\n' "$new"
@@ -173,7 +177,9 @@ record_etc_baseline() {
 	fi
 	install -d -m 700 /var/lib/fedora-harden 2>/dev/null || true
 	backup_file "$baseline" || return 0
-	if ostree admin config-diff 2>/dev/null | sort >"$baseline"; then
+	# Same filter as the weekly checker: generated files are not configuration.
+	# (grep exits 1 when every line is filtered out; that is not a failure.)
+	if ostree admin config-diff 2>/dev/null | { grep -Ev '[[:space:]](ld\.so\.cache|pki/ca-trust/extracted/.*)$' || true; } | sort >"$baseline"; then
 		chmod 600 "$baseline" 2>/dev/null || true
 		ok "Recorded the /etc baseline ($(wc -l <"$baseline") changed files relative to the image)."
 	else
