@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- The weekly /etc check no longer fails after every update: generated files
+  (`ld.so.cache`, `pki/ca-trust/extracted/`) are left out; their sources are still
+  checked (#59).
+- Drift check: `fedora-harden-routine drift-accept` keeps a change on purpose by renewing
+  the baseline, nothing else; a re-run of fedora-harden.sh drops services that were
+  stopped on purpose; the alert names both choices (#58).
+
 ## 1.2.0 — 2026-12-13
 
 - The repository is now `nixbys/linux-hardening` (GitHub redirects the old name). Links

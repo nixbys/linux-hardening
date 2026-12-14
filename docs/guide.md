@@ -114,7 +114,7 @@ the timers those use cases need:
 | `fedora-harden-cleanup` (monthly) | unused Flatpak runtimes, dangling Podman images, old OSTree data | everyone |
 | `fedora-harden-diskspace` (daily) | notifies below 10% free | everyone |
 | `fedora-harden-scrub` (monthly) | Btrfs scrub: finds silent corruption | Btrfs systems |
-| `fedora-harden-drift` (weekly) | notifies if a file the script manages changed, a service it started stopped, or a protection on last week's scorecard is off now (Secure Boot, the firewall...) | everyone |
+| `fedora-harden-drift` (weekly) | notifies if a file the script manages changed, a service it started stopped, or a protection on last week's scorecard is off now (Secure Boot, the firewall...). Undo a change by re-running fedora-harden.sh; keep it with `sudo /usr/local/libexec/fedora-harden-routine drift-accept` | everyone |
 | `fedora-harden-summary` (Mondays) | what was done, what needs you, open follow-ups, connections the firewall blocked (and the most targeted ports); a relevance review every 90 days | everyone |
 | `fedora-harden-boxes` (weekly) | upgrades toolbox/distrobox containers (Universal Blue's uupd already does) | creative, dev |
 | `fedora-harden-devclean` (weekly) | removes container build cache older than 30 days | dev |

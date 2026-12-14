@@ -9,6 +9,7 @@
 #   diskspace         warn when / or /var/home has less than 10% free (daily)
 #   drift             have managed files changed or managed services stopped, or did a
 #                     protection on last week's scorecard turn off? (weekly)
+#   drift-accept      keep the current state: renew the drift baseline, change nothing else
 #   boxes             upgrade toolbox/distrobox containers of each user (weekly)
 #   devclean          remove container build cache older than 30 days for each user (weekly)
 #   flatpak-perms     report apps whose permissions changed since last week (weekly)
@@ -213,8 +214,33 @@ cmd_drift() {
         return 0
     fi
     say ATTENTION "drift: changed files: ${changed:-none}; stopped services: ${stopped:-none}"
-    notify critical "A protection changed" "Changed since hardening: ${changed:-no files}${stopped:+; stopped: $stopped}. Re-run fedora-harden.sh, or accept the change by re-running it."
+    notify critical "A protection changed" "Changed since hardening: ${changed:-no files}${stopped:+; stopped: $stopped}. Undo the change by re-running fedora-harden.sh, or keep it with: sudo $0 drift-accept"
     return 1
+}
+
+cmd_drift_accept() { # renew the drift baseline from the current state; nothing else changes
+    local f u
+    if [[ $EUID -ne 0 ]]; then
+        echo "Run as root: sudo $0 drift-accept" >&2
+        return 1
+    fi
+    if [[ -s "$STATE/managed.sha256" ]]; then
+        cp -a "$STATE/managed.sha256" "$STATE/managed.sha256.bak" || return 1
+        while read -r _ f; do
+            if [[ -f "$f" ]]; then sha256sum "$f"; fi
+        done <"$STATE/managed.sha256.bak" 2>/dev/null >"$STATE/managed.sha256.new"
+        mv -f "$STATE/managed.sha256.new" "$STATE/managed.sha256"
+    fi
+    if [[ -s "$STATE/managed.units" ]]; then
+        cp -a "$STATE/managed.units" "$STATE/managed.units.bak" || return 1
+        while read -r u; do
+            if [[ -n "$u" ]] && systemctl is-active --quiet "$u"; then echo "$u"; fi
+        done <"$STATE/managed.units.bak" >"$STATE/managed.units.new"
+        mv -f "$STATE/managed.units.new" "$STATE/managed.units"
+    fi
+    chmod 600 "$STATE"/managed.* 2>/dev/null
+    say DONE "drift baseline renewed: current files and running services accepted (previous baseline in $STATE/managed.*.bak)"
+    echo "Accepted. The weekly drift check now compares against the current state."
 }
 
 cmd_boxes() {
@@ -657,13 +683,14 @@ cleanup) cmd_cleanup ;;
 scrub) cmd_scrub ;;
 diskspace) cmd_diskspace ;;
 drift) cmd_drift ;;
+drift-accept) cmd_drift_accept ;;
 boxes) cmd_boxes ;;
 devclean) cmd_devclean ;;
 flatpak-perms) cmd_flatpak_perms ;;
 summary) cmd_summary ;;
 notify-failed) cmd_notify_failed "${2:?unit}" ;;
 *)
-    sed -n '2,18p' "$0"
+    sed -n '2,20p' "$0"
     exit 2
     ;;
 esac

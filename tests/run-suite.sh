@@ -727,6 +727,18 @@ tier_full() {
         f=$(awk "NR==1{print \$2}" /var/lib/fedora-harden/managed.sha256) && [[ -n "$f" ]] &&
         cp -a "$f" /tmp/drift.bak && echo "# changed" >>"$f" &&
         ! /usr/local/libexec/fedora-harden-routine drift; rc=$?; cp -a /tmp/drift.bak "$f"; exit $rc'
+    check "full: drift-accept keeps a changed managed file, and the next check is clean" fx bash -c '
+        R=/usr/local/libexec/fedora-harden-routine S=/var/lib/fedora-harden
+        f=$(awk "NR==1{print \$2}" $S/managed.sha256) && [[ -n "$f" ]] &&
+        cp -a "$f" /tmp/drift.bak && echo "# changed" >>"$f" && ! $R drift >/dev/null 2>&1 &&
+        $R drift-accept >/dev/null && $R drift >/dev/null 2>&1 && [[ -s $S/managed.sha256.bak ]]; rc=$?
+        cp -a /tmp/drift.bak "$f"; $R drift-accept >/dev/null; exit $rc'
+    check "full: drift-accept drops a service stopped on purpose" fx bash -c '
+        R=/usr/local/libexec/fedora-harden-routine S=/var/lib/fedora-harden
+        u=$(head -1 $S/managed.units); [[ -n "$u" ]] || exit 0
+        cp -a $S/managed.units /tmp/units.bak && systemctl stop "$u" && ! $R drift >/dev/null 2>&1 &&
+        $R drift-accept >/dev/null && $R drift >/dev/null 2>&1 && ! grep -qx "$u" $S/managed.units; rc=$?
+        systemctl start "$u"; cp -a /tmp/units.bak $S/managed.units; exit $rc'
     check "full: weekly summary is written" fx bash -c '/usr/local/libexec/fedora-harden-routine summary &&
         grep -q "Done this week" /var/lib/fedora-harden/summary-*.txt && grep -q "Needs you" /var/lib/fedora-harden/summary-*.txt'
     check "full: free-space check runs" fx /usr/local/libexec/fedora-harden-routine diskspace

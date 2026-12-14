@@ -230,13 +230,16 @@ record_routine_state() {
 		[[ -f "$f" ]] && sha256sum "$f"
 	done 2>/dev/null | sort -k2 >"$dir/managed.sha256"
 	backup_file "$dir/managed.units" || return 0
+	# Rebuilt from the units active now: a unit stopped on purpose since the last run
+	# leaves the list instead of raising the drift alert every week.
 	{
-		[[ -f "$dir/managed.units" ]] && cat "$dir/managed.units"
+		if [[ -f "$dir/managed.units" ]]; then cat "$dir/managed.units"; fi
 		for u in "${!TOUCHED_UNITS[@]}"; do
-			[[ "$u" == *.timer || "$u" == *.socket || "$u" == *.service ]] || continue
-			systemctl is-active --quiet "$u" 2>/dev/null && echo "$u"
+			[[ "$u" == *.timer || "$u" == *.socket || "$u" == *.service ]] && echo "$u"
 		done
-	} | sort -u >"$dir/managed.units.new" 2>/dev/null && mv -f "$dir/managed.units.new" "$dir/managed.units"
+	} | sort -u | while read -r u; do
+		if [[ -n "$u" ]] && systemctl is-active --quiet "$u" 2>/dev/null; then echo "$u"; fi
+	done >"$dir/managed.units.new" && mv -f "$dir/managed.units.new" "$dir/managed.units"
 	chmod 600 "$dir"/managed.* 2>/dev/null || true
 	info "Recorded ${#files[@]} managed files and their services for the weekly drift check."
 }
