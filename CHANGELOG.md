@@ -1,6 +1,17 @@
 # Changelog
 
-## 1.2.0 — 2026-12-13
+## 1.2.1 — 2026-12-18
+
+- The weekly /etc check no longer fails after every update: generated files
+  (`ld.so.cache`, `pki/ca-trust/extracted/`) are left out; their sources are still
+  checked (#59).
+- Drift check: `fedora-harden-routine drift-accept` keeps a change on purpose by renewing
+  the baseline, nothing else; a re-run of fedora-harden.sh drops services that were
+  stopped on purpose; the alert names both choices (#58).
+- Flathub verified-only: the question says installed unverified apps stop getting
+  updates, and after the change the script names any that did (#56).
+
+## 1.2.0 — 2026-12-14
 
 - The repository is now `nixbys/linux-hardening` (GitHub redirects the old name). Links
   and clone commands use the new name; releases up to 1.1.0 still verify with

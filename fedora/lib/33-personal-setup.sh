@@ -179,7 +179,7 @@ _flathub_verified() {
 		SETUP_CHOICES[FLATHUB_VERIFIED]=yes
 		return 0
 	fi
-	confirm "Show only verified Flathub apps (published by their own developers)? Unverified apps disappear from app stores." no || {
+	confirm "Show only verified Flathub apps (published by their own developers)? Unverified apps disappear from app stores, and installed ones stop getting updates (any are listed after the change)." no || {
 		SETUP_CHOICES[FLATHUB_VERIFIED]=no
 		return 0
 	}
@@ -187,7 +187,27 @@ _flathub_verified() {
 		record_change FLATPAK_SUBSET "flathub:${subset/#-/}"
 		SETUP_CHOICES[FLATHUB_VERIFIED]=yes
 		ok "Flathub now offers verified apps only (undo: flatpak remote-modify --subset= flathub)."
+		_flathub_stale_apps
 	fi
+}
+
+# _flathub_stale_apps - After the verified-only subset is set, name the installed
+# Flathub apps that left the remote: flatpak keeps them but no longer updates them,
+# and app stores show nothing. Compares installed apps with the (now filtered) remote.
+_flathub_stale_apps() {
+	((DRY_RUN)) && return 0
+	local offered stale
+	if ! offered="$(flatpak remote-ls --app --columns=application flathub 2>/dev/null | sort -u)" || [[ -z "$offered" ]]; then
+		add_action_item 19 MEDIUM "FLATHUB_STALE_CHECK" \
+			"Could not list Flathub's verified apps (offline?). Installed unverified apps no longer update; compare 'flatpak list --app --columns=application,origin' with 'flatpak remote-ls --app flathub'."
+		return 0
+	fi
+	stale="$(comm -23 <(flatpak list --system --app --columns=application,origin 2>/dev/null | awk '$2 == "flathub" {print $1}' | sort -u) \
+		<(printf '%s\n' "$offered") | paste -sd' ' - || true)"
+	[[ -n "$stale" ]] || return 0
+	warn "Installed but not verified, so no longer updated: $stale"
+	add_action_item 19 MEDIUM "FLATHUB_STALE_APPS" \
+		"These apps no longer get updates from Flathub: $stale. Install them from their developer's own source, or show all apps again: sudo flatpak remote-modify --subset= flathub"
 }
 
 # _security_key_login - Optionally require the person's security key, as a second
