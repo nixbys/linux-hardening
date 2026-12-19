@@ -71,7 +71,7 @@ Each release ships a tarball, its checksum and a signed build attestation, so yo
 can check what you're about to run as root:
 
 ```bash
-v=1.2.0
+v=1.2.1
 curl -LO https://github.com/nixbys/linux-hardening/releases/download/v$v/linux-hardening-$v.tar.gz
 curl -LO https://github.com/nixbys/linux-hardening/releases/download/v$v/SHA256SUMS
 sha256sum -c SHA256SUMS

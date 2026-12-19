@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.1 — 2026-12-18
 
 - The weekly /etc check no longer fails after every update: generated files
   (`ld.so.cache`, `pki/ca-trust/extracted/`) are left out; their sources are still
