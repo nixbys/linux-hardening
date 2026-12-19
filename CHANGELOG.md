@@ -11,7 +11,7 @@
 - Flathub verified-only: the question says installed unverified apps stop getting
   updates, and after the change the script names any that did (#56).
 
-## 1.2.0 — 2026-12-13
+## 1.2.0 — 2026-12-14
 
 - The repository is now `nixbys/linux-hardening` (GitHub redirects the old name). Links
   and clone commands use the new name; releases up to 1.1.0 still verify with
