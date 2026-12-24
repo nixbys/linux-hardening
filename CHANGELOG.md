@@ -4,6 +4,11 @@
 
 - Firefox: the policy also blocks the sidebar AI chatbot (AIControls, Firefox 149 and
   later), which sends page text to a third-party provider once one is picked (#61).
+- Flatpak: section 4 narrows five common apps when installed (#50). Discord loses the
+  smart-card socket; Obsidian and Evince lose direct access to mounted drives; VLC and
+  mpv get the GPU instead of every device, so no DVD drives or capture devices. Each
+  change says what it costs, can be re-granted in Flatseal, and is undone by
+  `--rollback`.
 
 ## 1.2.1 — 2026-12-18
 
