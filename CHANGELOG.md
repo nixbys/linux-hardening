@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- OpenSCAP (#55): on a single-user desktop (a desktop session and no SSH server),
+  section 17 scans with a tailored standard profile that leaves out 21 rules that
+  don't apply there, each with its reason in `fedora/scap/desktop-tailoring.xml`
+  (22 on image-based systems, where AIDE is covered another way). Home servers and
+  machines with sshd keep the full profile. The summary says how many rules were
+  left out.
+- PAM (#55): section 8 refuses empty passwords (`authselect enable-feature
+  without-nullok`), unless an account has an empty password today, which is reported
+  instead so it isn't locked out. `--rollback` turns it off again.
+- Mappings (#65): each section lists the SCAP Security Guide rules (0.1.83, `standard`
+  profile) whose result it changes, measured by scanning a Fedora 45 test system
+  before and after the sections ran. `docs/MAPPING.md` has the new column, and
+  section 17's summary marks a failed rule with the section that fixes it.
+  `tests/check-mappings.py --ssg <datastream>` checks every listed ID exists.
 - Firefox: the policy also blocks the sidebar AI chatbot (AIControls, Firefox 149 and
   later), which sends page text to a third-party provider once one is picked (#61).
 - Flatpak: section 4 narrows five common apps when installed (#50). Discord loses the

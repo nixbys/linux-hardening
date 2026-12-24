@@ -49,7 +49,44 @@ sec_08_pam() {
 
 	# No forced password expiry (NIST SP 800-63B): login.defs and account ageing are
 	# left as Fedora ships them.
+	_no_empty_passwords
 	_sudo_defaults
+}
+
+# _no_empty_passwords - 8c: PAM refuses accounts with an empty password. Fedora's
+# authselect profiles pass nullok to pam_unix by default, so an account whose
+# password field is empty logs in with no password at all; the without-nullok
+# feature removes it. Skipped when an account has an empty password today, since
+# turning it on would lock that account out instead of protecting it.
+_no_empty_passwords() {
+	cmd_exists authselect || return 0
+	local current empty
+	if ! current="$(authselect current 2>/dev/null)"; then
+		add_action_item 8 LOW "PAM_NOT_AUTHSELECT" \
+			"PAM is not managed by authselect, so empty passwords were not refused. Remove 'nullok' from the pam_unix lines in /etc/pam.d/system-auth and password-auth by hand."
+		return 0
+	fi
+	if grep -q 'without-nullok' <<<"$current"; then
+		ok "PAM already refuses empty passwords (authselect without-nullok)"
+		return 0
+	fi
+	empty="$(awk -F: '$2 == "" {print $1}' /etc/shadow 2>/dev/null | paste -sd, -)"
+	if [[ -n "$empty" ]]; then
+		warn "Account(s) with an empty password: $empty. Empty passwords stay allowed so they are not locked out."
+		add_action_item 8 HIGH "EMPTY_PASSWORD_ACCOUNTS" \
+			"Account(s) $empty have no password. Set one (sudo passwd NAME) or lock the account (sudo passwd -l NAME), then re-run section 8 to refuse empty passwords."
+		return 0
+	fi
+	if ((DRY_RUN)); then
+		info "Would run: authselect enable-feature without-nullok"
+	elif run "authselect enable-feature without-nullok"; then
+		record_change AUTHSELECT_FEATURE without-nullok
+		ok "PAM refuses empty passwords (authselect without-nullok; --rollback turns it off)"
+	else
+		warn "authselect could not enable without-nullok; empty passwords are still accepted."
+		add_action_item 8 MEDIUM "NULLOK_NOT_REMOVED" \
+			"Refuse empty passwords by hand: sudo authselect enable-feature without-nullok (undo: sudo authselect disable-feature without-nullok)"
+	fi
 }
 
 # _sudo_defaults - 8b: commands run with sudo get their own pseudo-terminal, so a

@@ -2,7 +2,7 @@
 # References only; editions pinned in docs/MAPPING.md. Only ATT&CK mitigations ATT&CK
 # links to the listed techniques, and only where the section does what they describe.
 section: 10
-reviewed: 2026-11-19
+reviewed: 2026-12-23
 
 nist-csf-2.0:
   - PR.PS-04
@@ -20,3 +20,9 @@ mitre-attack-enterprise-v20.1:
     - M1047  # Audit
 
 benchmarks: []
+
+scap-security-guide-0.1.83:
+  - service_auditd_enabled
+  - audit_rules_mac_modification
+  - audit_rules_sysadmin_actions
+  - audit_rules_time_watch_localtime

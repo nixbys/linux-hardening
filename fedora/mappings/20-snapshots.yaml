@@ -21,3 +21,5 @@ mitre-attack-enterprise-v20.1:
     - M1053  # Data Backup
 
 benchmarks: []
+
+scap-security-guide-0.1.83: []

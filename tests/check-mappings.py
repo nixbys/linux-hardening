@@ -4,6 +4,8 @@ generated from them (docs/MAPPING.md).
 
     python3 tests/check-mappings.py           # lint; exit 1 on a problem or a stale table
     python3 tests/check-mappings.py --write   # regenerate docs/MAPPING.md
+    python3 tests/check-mappings.py --ssg /usr/share/xml/scap/ssg/content/ssg-fedora-ds.xml
+                                              # also check every SSG rule ID exists there
 
 The mappings are references, never framework text, and never feed the script: a
 problem here fails CI, it changes nothing a run does. IDs are checked for the shape
@@ -25,11 +27,15 @@ ROOT = Path(__file__).resolve().parent.parent
 MAPPINGS = ROOT / "fedora" / "mappings"
 SECTIONS = ROOT / "fedora" / "sections"
 TABLE = ROOT / "docs" / "MAPPING.md"
+TAILORING = ROOT / "fedora" / "scap" / "desktop-tailoring.xml"
 
 CSF = "nist-csf-2.0"
 SP = "nist-sp-800-53r5"
 ATTACK = "mitre-attack-enterprise-v20.1"
-KEYS = {"section", "reviewed", CSF, SP, ATTACK, "benchmarks"}
+SSG = "scap-security-guide-0.1.83"
+SSG_PREFIX = "xccdf_org.ssgproject.content_rule_"
+KEYS = {"section", "reviewed", CSF, SP, ATTACK, "benchmarks", SSG}
+SSG_ID = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 CSF_ID = re.compile(r"^(GV|ID|PR|DE|RS|RC)\.[A-Z]{2}-\d{2}$")
 SP_ID = re.compile(r"^[A-Z]{2}-\d{1,2}(\(\d{1,2}\))?$")
 MITIGATION_ID = re.compile(r"^M1\d{3}$")
@@ -41,7 +47,15 @@ EDITIONS = """\
 | NIST Cybersecurity Framework | 2.0 (CSWP 29, February 2024) | [doi.org/10.6028/NIST.CSWP.29](https://doi.org/10.6028/NIST.CSWP.29) |
 | NIST SP 800-53 | Revision 5, release 5.2.0 | [csrc.nist.gov](https://csrc.nist.gov/projects/cprt/catalog#/cprt/framework/version/SP_800_53_5_2_0/home) |
 | MITRE ATT&CK | Enterprise v20.1 | [attack.mitre.org](https://attack.mitre.org/) |
+| SCAP Security Guide (ComplianceAsCode), Fedora content | 0.1.83, `standard` profile | [github.com/ComplianceAsCode/content](https://github.com/ComplianceAsCode/content) (`products/fedora`) |
 """
+
+
+def deselected() -> set[str]:
+    """Rules the desktop tailoring leaves out: a section can't be said to fix them."""
+    if not TAILORING.is_file():
+        return set()
+    return set(re.findall(rf'idref="{SSG_PREFIX}([a-z0-9_-]+)" selected="false"', TAILORING.read_text()))
 
 
 def problems_in(path: Path, data: object) -> list[str]:
@@ -80,6 +94,17 @@ def problems_in(path: Path, data: object) -> list[str]:
     else:
         ids(f"{ATTACK}.techniques", att["techniques"], TECHNIQUE_ID)
         ids(f"{ATTACK}.mitigations", att["mitigations"], MITIGATION_ID)
+    ssg = data.get(SSG)
+    if not isinstance(ssg, list):
+        errs.append(f"{path.name}: {SSG} must be a list (empty is fine)")
+    else:
+        for v in ssg:
+            if not isinstance(v, str) or not SSG_ID.match(v):
+                errs.append(f"{path.name}: {SSG}: {v!r} isn't a rule ID (short form, without {SSG_PREFIX})")
+        if len(set(ssg)) != len(ssg):
+            errs.append(f"{path.name}: {SSG} lists a rule twice")
+        for v in sorted(set(ssg) & deselected()):
+            errs.append(f"{path.name}: {SSG}: {v} is left out by fedora/scap/desktop-tailoring.xml")
     bench = data.get("benchmarks")
     if not isinstance(bench, list):
         errs.append(f"{path.name}: benchmarks must be a list (empty is fine)")
@@ -118,21 +143,28 @@ def table(entries: list[dict]) -> str:
         "and only where the section does what the mitigation describes. No framework text",
         "is copied here: follow the IDs to the source.",
         "",
+        "The SSG column lists the SCAP Security Guide rules a section changes the result of,",
+        "from the `standard` profile that section 17 scans with. Anyone with `oscap` can",
+        "check them on their own machine, and section 17's summary marks failed rules that",
+        "a section fixes. A rule appears only where the section changes what the rule",
+        "checks; rules the desktop tailoring leaves out are never listed.",
+        "",
         "## Editions",
         "",
         EDITIONS,
         "## Sections",
         "",
-        "| Section | CSF 2.0 | SP 800-53 Rev. 5 | ATT&CK techniques | ATT&CK mitigations | Benchmark proxy | Reviewed |",
-        "|---|---|---|---|---|---|---|",
+        "| Section | CSF 2.0 | SP 800-53 Rev. 5 | ATT&CK techniques | ATT&CK mitigations | SSG rules | Benchmark proxy | Reviewed |",
+        "|---|---|---|---|---|---|---|---|",
     ]
     for d in entries:
         n = d["section"]
         src = next(SECTIONS.glob(f"{n:02d}-*.sh")).relative_to(ROOT)
-        bench = "; ".join(f"{b['name']} {b['edition']}: {', '.join(b['items'])}" for b in d["benchmarks"]) or "—"
+        bench = "; ".join(f"{b['name']} {b['edition']}: {', '.join(b['items'])}" for b in d["benchmarks"]) or "-"
         rows.append(
             f"| [{n}. {section_title(n)}](../{src}) | {', '.join(d[CSF])} | {', '.join(d[SP])} "
-            f"| {', '.join(d[ATTACK]['techniques'])} | {', '.join(d[ATTACK]['mitigations'])} | {bench} | {d['reviewed']} |"
+            f"| {', '.join(d[ATTACK]['techniques'])} | {', '.join(d[ATTACK]['mitigations'])} "
+            f"| {', '.join(f'`{r}`' for r in d[SSG]) or '-'} | {bench} | {d['reviewed']} |"
         )
     mapped = {d["section"] for d in entries}
     todo = sorted(int(f.name[:2]) for f in SECTIONS.glob("[0-9][0-9]-*.sh") if int(f.name[:2]) not in mapped)
@@ -153,6 +185,7 @@ def table(entries: list[dict]) -> str:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--write", action="store_true", help="regenerate docs/MAPPING.md")
+    ap.add_argument("--ssg", type=Path, help="SSG datastream to check the rule IDs against")
     args = ap.parse_args()
     errs: list[str] = []
     entries = []
@@ -162,6 +195,10 @@ def main() -> int:
         errs += found
         if not found:
             entries.append(data)
+    if args.ssg and not errs:
+        content = args.ssg.read_text()
+        listed = {r for d in entries for r in d[SSG]} | deselected()
+        errs += [f"{r}: not a rule in {args.ssg}" for r in sorted(listed) if f'id="{SSG_PREFIX}{r}"' not in content]
     if errs:
         print("\n".join(errs), file=sys.stderr)
         return 1
