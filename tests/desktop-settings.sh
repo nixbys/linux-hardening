@@ -14,9 +14,9 @@ set -uo pipefail
 
 dnf install -y -q --setopt=install_weak_deps=False glib2 gsettings-desktop-schemas dconf \
     dbus-daemon sudo xfconf >/dev/null 2>&1 || {
-    echo "FAIL: could not install desktop test dependencies"
-    exit 1
-}
+        echo "FAIL: could not install desktop test dependencies"
+        exit 1
+    }
 systemd-machine-id-setup >/dev/null 2>&1 || true
 id u1 >/dev/null 2>&1 || useradd -m u1
 

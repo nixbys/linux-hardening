@@ -1,6 +1,6 @@
 {
   "about": "Guidance fedora-harden.sh follows. tests/check-references.py fingerprints each page's main content; the weekly 'Reference watch' workflow opens an issue when one changes. After reviewing a change, run: python3 tests/check-references.py --update",
-  "reviewed": "2026-11-16",
+  "reviewed": "2026-12-23",
   "sources": [
     {
       "id": "pg-linux-overview",
@@ -9,8 +9,8 @@
       "type": "html",
       "sections": "1, 2, 4, 5, 11b, 13, 22",
       "covers": "microcode/fwupd, SELinux, Flatpak defaults, Wayland, ZRAM/swap, MAC randomization, hostname, countme",
-      "fingerprint": "96bde34035ee78253edf2e6f073ff9dfd4ffe9ef1c00aa93b54d8003eaf8192e",
-      "reviewed": "2026-11-16"
+      "fingerprint": "114f8dc31969cb1d356db5cf7abd72db4c6ea9f5776ab91ca69d36b0368c4241",
+      "reviewed": "2026-12-23"
     },
     {
       "id": "pg-desktop",
@@ -19,8 +19,8 @@
       "type": "html",
       "sections": "platform support",
       "covers": "Fedora, Fedora Atomic, Secureblue recommendations",
-      "fingerprint": "10476aa7d114df8fdbda5961501fdabdbe5b576923928b40fdbd1cfe833b649e",
-      "reviewed": "2026-11-16"
+      "fingerprint": "20e4750c71f6efc9113c5144e5e55ee2f2b934cf3e15773561eaa2a38df2bcf1",
+      "reviewed": "2026-12-23"
     },
     {
       "id": "pg-linux-sandboxing",
@@ -30,7 +30,7 @@
       "sections": "4, 18",
       "covers": "Flatpak permission revocation, Firejail caveats, SELinux, rootless Podman",
       "fingerprint": "dc4c14c52b347ae07a018a2aa2f0dba5e0f04ac8dba977e9accb97069d3a3edb",
-      "reviewed": "2026-11-16"
+      "reviewed": "2026-12-23"
     },
     {
       "id": "pg-dns",
@@ -39,8 +39,8 @@
       "type": "html",
       "sections": "11, 14",
       "covers": "recommended DoT/DoH providers (Quad9, Mullvad DNS, ...)",
-      "fingerprint": "beee433af1d7b0ab855d19dd3767f1b53b47bf33ad21488e4fdfe85dfb74a144",
-      "reviewed": "2026-11-16"
+      "fingerprint": "01c9d7b7856568789b3f552c637f085190a055c112334662d5a93402414e9a2e",
+      "reviewed": "2026-12-23"
     },
     {
       "id": "pg-desktop-browsers",
@@ -49,8 +49,8 @@
       "type": "html",
       "sections": "14",
       "covers": "Firefox settings, arkenfox, extensions",
-      "fingerprint": "06b4944d6e9a2fa6c17a7c0a85f0bbc4390b2b9f6ab75ba2337af41a213c1e7a",
-      "reviewed": "2026-11-16"
+      "fingerprint": "55da592ed92b03e4b9a2827c8446ce78ae18962e25d8612c66bcf68b598334a7",
+      "reviewed": "2026-12-23"
     },
     {
       "id": "it-telemetry-guide",
@@ -60,7 +60,7 @@
       "sections": "6, 14",
       "covers": "Linux telemetry stance; OpenSnitch application firewall recommendation",
       "fingerprint": "c36a38569d5b8fd52c60828d2e12c86ed8fc8e726bd020efdf140e0ce916b6bd",
-      "reviewed": "2026-11-16"
+      "reviewed": "2026-12-23"
     },
     {
       "id": "it-linux-commands",
@@ -70,7 +70,7 @@
       "sections": "4, 14",
       "covers": "mat2, DNS filtering, update routine",
       "fingerprint": "fd1715d503460597f1f24862bd6584cae444efbf9e6b4129ec79f464179dba3d",
-      "reviewed": "2026-11-16"
+      "reviewed": "2026-12-23"
     },
     {
       "id": "madaidan-linux",
@@ -80,7 +80,7 @@
       "sections": "9, 9b, 9c, 22",
       "covers": "sysctl set, kernel boot options (memory and IOMMU/DMA), module blocklist, core dumps",
       "fingerprint": "b18c13f38b723b0c35b1289903cf5b06749cb2ef877d05107a1a1b28c2cfc9d3",
-      "reviewed": "2026-11-19"
+      "reviewed": "2026-12-23"
     },
     {
       "id": "arkenfox-release",

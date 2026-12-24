@@ -59,9 +59,9 @@ check() { # check <description> <command...>
 
 dnf install -y -q --setopt=install_weak_deps=False qemu-system-x86-core qemu-img openssh-clients xz jq tar \
     >"$OUT/dnf.log" 2>&1 || {
-    echo "FAIL: install QEMU (see $OUT/dnf.log)"
-    exit 1
-}
+        echo "FAIL: install QEMU (see $OUT/dnf.log)"
+        exit 1
+    }
 
 # Fedora CoreOS stable, verified against the stream metadata's SHA-256, cached.
 meta="$(curl -sf https://builds.coreos.fedoraproject.org/streams/stable.json)" || {

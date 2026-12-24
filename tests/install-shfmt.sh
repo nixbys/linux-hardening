@@ -8,7 +8,7 @@
 #
 # Usage: install-shfmt.sh [dest-dir]   (default /usr/local/bin; root needed for dnf)
 set -euo pipefail
-SHFMT_VERSION="3.14.1"
+SHFMT_VERSION="3.15.0"
 DEST="${1:-/usr/local/bin}"
 SUDO=()
 ((EUID == 0)) || SUDO=(sudo)
