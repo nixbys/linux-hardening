@@ -2,7 +2,10 @@
 
 ## Platform policy
 
-`fedora-harden.sh` supports **Fedora 44 and 45**. Tests run on the latest release
+`fedora-harden.sh` supports the Fedora releases Fedora itself supports, today **44 and 45**
+(`FH_TESTED_MIN`/`FH_TESTED_MAX` in `fedora/lib/00-platform.sh`). The range moves up with
+each Fedora release, in the same PR as the CI matrix; end-of-life releases are not added
+back, and the script warns and asks on a release outside the range. Tests run on the latest release
 only (45, the default of `--fedora`); the script stays compatible with the previous
 release, so code must not rely on commands or options that exist only in the newest
 one. `--fedora 44` is still available when a change needs checking there. Every test

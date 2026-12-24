@@ -8,7 +8,8 @@
 #   scrub             Btrfs scrub of every Btrfs filesystem, idle I/O priority (monthly)
 #   diskspace         warn when / or /var/home has less than 10% free (daily)
 #   drift             have managed files changed or managed services stopped, or did a
-#                     protection on last week's scorecard turn off? (weekly)
+#                     protection on last week's scorecard turn off? Also notes a Fedora
+#                     release change and an ending or ended release (weekly)
 #   drift-accept      keep the current state: renew the drift baseline, change nothing else
 #   boxes             upgrade toolbox/distrobox containers of each user (weekly)
 #   devclean          remove container build cache older than 30 days for each user (weekly)
@@ -197,9 +198,51 @@ score_check() {
     fi
 }
 
+# release_check - Fedora release changes and end of support, one notification each.
+# After a dnf system-upgrade or rpm-ostree rebase: ask for --score and --dry-run, and
+# list .rpmnew files next to managed files (they hold the new release's defaults).
+release_check() {
+    local now last f rpmnew="" end today state seen
+    now="$(sed -n 's/^VERSION_ID=//p' "${FH_OS_RELEASE:-/etc/os-release}" 2>/dev/null | tr -d "\"'")"
+    if [[ -n "$now" ]]; then
+        last="$(cat "$STATE/release" 2>/dev/null)"
+        printf '%s\n' "$now" >"$STATE/release"
+        if [[ -n "$last" && "$last" != "$now" ]]; then
+            if [[ -s "$STATE/managed.sha256" ]]; then
+                while read -r _ f; do
+                    [[ -e "$f.rpmnew" ]] && rpmnew+="${rpmnew:+ }$f.rpmnew"
+                done <"$STATE/managed.sha256"
+            fi
+            say ATTENTION "Fedora $last -> $now: check the hardening held (sudo fedora-harden.sh --score, then --dry-run)${rpmnew:+; new default configs to compare: $rpmnew}"
+            notify normal "Fedora upgraded to $now" "Check the hardening held: sudo fedora-harden.sh --score, then sudo fedora-harden.sh --dry-run.${rpmnew:+ New default configs to compare with the hardened ones: $rpmnew}"
+        fi
+    fi
+    end="$(sed -n 's/^SUPPORT_END=//p' "${FH_OS_RELEASE:-/etc/os-release}" 2>/dev/null | tr -d "\"'")"
+    [[ "$end" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || return 0
+    today="$(date +%F)"
+    if [[ "$today" > "$end" ]]; then
+        state=ended
+        say ATTENTION "Fedora ${now:-?} stopped getting security updates on $end: upgrade to a supported release"
+    elif [[ ! "$today" < "$(date -d "$end -30 days" +%F 2>/dev/null || echo "$end")" ]]; then
+        state=soon
+        say NOTE "Fedora ${now:-?} gets security updates until $end: plan the upgrade"
+    else
+        return 0
+    fi
+    seen="$(cat "$STATE/support-notified" 2>/dev/null)"
+    [[ "$seen" == "$state $end" ]] && return 0
+    printf '%s %s\n' "$state" "$end" >"$STATE/support-notified"
+    if [[ "$state" == ended ]]; then
+        notify critical "Fedora ${now:-} is out of support" "Security updates ended on $end. Upgrade: sudo dnf system-upgrade, or rpm-ostree rebase on Atomic desktops."
+    else
+        notify normal "Fedora ${now:-} support ends $end" "Plan the upgrade to the next release before then."
+    fi
+}
+
 cmd_drift() {
     local changed="" stopped="" u
     score_check
+    release_check
     if [[ -s "$STATE/managed.sha256" ]]; then
         changed="$(sha256sum --quiet -c "$STATE/managed.sha256" 2>/dev/null | sed 's/: .*//' | tr '\n' ' ')"
     fi

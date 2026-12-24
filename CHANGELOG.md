@@ -9,6 +9,11 @@
   mpv get the GPU instead of every device, so no DVD drives or capture devices. Each
   change says what it costs, can be re-granted in Flatseal, and is undone by
   `--rollback`.
+- Fedora release lifecycle (#67): `--score` shows when the release stops getting security
+  updates (from `SUPPORT_END`) and flags it once passed; the weekly routine notifies 30
+  days before and when support ends. A release newer than the tested range (44 to 45)
+  now warns and asks, like an older one. After a release upgrade, the routine notifies
+  once and lists `.rpmnew` files next to hardened configs.
 
 ## 1.2.1 — 2026-12-18
 
