@@ -3,7 +3,10 @@
 #  SECTION 14 — Browsers
 # ============================================================================
 # 14a  Firefox Flatpak with arkenfox and uBlock Origin; the enterprise policy also
-#      turns off telemetry, studies and Pocket. No other extensions: arkenfox advises
+#      turns off telemetry, studies and Pocket, and blocks the sidebar AI chatbot
+#      (AIControls, Firefox 149+), which sends page text to a third-party provider.
+#      Source: Mozilla policy templates (https://mozilla.github.io/policy-templates/#aicontrols).
+#      No other extensions: arkenfox advises
 #      against LocalCDN/Decentraleyes, and each extension adds attack surface.
 #      Source: arkenfox wiki, Extensions (https://github.com/arkenfox/user.js/wiki/4.1-Extensions).
 # 14b  Checks for an active VPN and recommends one when there is none.
@@ -179,6 +182,9 @@ ARKOVERRIDES
     "DisableTelemetry": true,
     "DisableFirefoxStudies": true,
     "DisablePocket": true,
+    "AIControls": {
+      "SidebarChatbot": { "Value": "blocked", "Locked": true }
+    },
     "OverrideFirstRunPage": "",
     "OverridePostUpdatePage": "",
     "Extensions": {
@@ -209,7 +215,7 @@ EOF
 	fi
 
 	run "sudo -u '$ff_user' xdg-settings set default-web-browser org.mozilla.firefox.desktop || true"
-	info "Firefox hardening complete for user '$ff_user' (Flatpak + arkenfox + uBlock Origin policy + telemetry disabled)."
+	info "Firefox hardening complete for user '$ff_user' (Flatpak + arkenfox + uBlock Origin policy + telemetry and sidebar AI chatbot off)."
 	info "Restart Firefox to apply enterprise policy installs and arkenfox preferences."
 
 }

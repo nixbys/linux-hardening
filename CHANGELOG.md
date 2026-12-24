@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Firefox: the policy also blocks the sidebar AI chatbot (AIControls, Firefox 149 and
+  later), which sends page text to a third-party provider once one is picked (#61).
+
 ## 1.2.1 — 2026-12-18
 
 - The weekly /etc check no longer fails after every update: generated files
