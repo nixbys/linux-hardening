@@ -583,7 +583,24 @@ section_compatible() {
 
 # platform_score_rows - Scorecard rows that depend on Fedora's tools.
 platform_score_rows() {
-	local v zone policy
+	local v zone policy end soon today
+	# Fedora support: SUPPORT_END in os-release is the last day of security updates.
+	# Skipped when the field is missing (older images, derivatives that drop it).
+	end="$(sed -n 's/^SUPPORT_END=//p' "${FH_OS_RELEASE:-/etc/os-release}" 2>/dev/null | tr -d "\"'")"
+	if [[ "$end" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+		today="$(date +%F)"
+		soon="$(date -d "$end -30 days" +%F 2>/dev/null || echo "$end")"
+		if [[ "$today" > "$end" ]]; then
+			_score no "Fedora support" "security updates for this release ended on $end" \
+				"Upgrade to a supported release: sudo dnf system-upgrade (Workstation, Server) or rpm-ostree rebase (Atomic desktops). Fedora's guide: https://docs.fedoraproject.org/en-US/quick-docs/upgrading-fedora-offline/"
+		elif [[ ! "$today" < "$soon" ]]; then
+			_score info "Fedora support" "security updates for this release end on $end" \
+				"Plan the upgrade to the next release before then: sudo dnf system-upgrade or rpm-ostree rebase."
+		else
+			_score ok "Fedora support" "security updates until $end"
+		fi
+	fi
+
 	# Firewall
 	if systemctl is-active --quiet firewalld 2>/dev/null; then
 		zone="$(firewall-cmd --get-default-zone 2>/dev/null || true)"

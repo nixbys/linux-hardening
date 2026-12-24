@@ -377,9 +377,8 @@ tier_static() {
     # once per release change or support state, listing .rpmnew files of managed files.
     check "static: Fedora support row (SUPPORT_END passed, near, far, absent)" bash -c '
         _score() { SCORE_ROWS+=("$1|$2|$3|${4:-}"); }
-        source <(sed -n "/^protection_scorecard() {/,/^}/p" "$1")
-        platform_score_rows() { :; }
-        have_cmd() { command -v "$1" >/dev/null; }
+        source <(sed -n "/^platform_score_rows() {/,/^}/p" "$1")
+        IS_OSTREE=0
         t="$(mktemp -d)"
         printf "SUPPORT_END=2000-01-01\n" >"$t/past"
         printf "SUPPORT_END=%s\n" "$(date -d "+20 days" +%F)" >"$t/near"
@@ -387,11 +386,11 @@ tier_static() {
         printf "ID=fedora\n" >"$t/none"
         row() {
             SCORE_ROWS=()
-            FH_OS_RELEASE="$t/$1" protection_scorecard >/dev/null 2>&1
+            FH_OS_RELEASE="$t/$1" platform_score_rows >/dev/null 2>&1
             printf "%s\n" "${SCORE_ROWS[@]}" | awk -F"|" "\$2 == \"Fedora support\" {print \$1}"
         }
         [[ "$(row past)" == no && "$(row near)" == info && "$(row far)" == ok && -z "$(row none)" ]]' \
-        _ "$ROOT/core/30-scorecard.sh"
+        _ "$ROOT/fedora/lib/00-platform.sh"
     check "static: routine release check notifies once and lists .rpmnew files" bash -c '
         t="$(mktemp -d)" STATE="$t/state" FH_OS_RELEASE="$t/os"
         mkdir -p "$STATE" "$t/etc"
