@@ -2,7 +2,7 @@
 # References only; editions pinned in docs/MAPPING.md. Only ATT&CK mitigations ATT&CK
 # links to the listed techniques, and only where the section does what they describe.
 section: 6
-reviewed: 2026-11-19
+reviewed: 2026-12-23
 
 nist-csf-2.0:
   - PR.IR-01
@@ -24,3 +24,7 @@ mitre-attack-enterprise-v20.1:
     - M1042  # Disable or Remove Feature or Program
 
 benchmarks: []
+
+scap-security-guide-0.1.83:
+  - set_firewalld_default_zone
+  - service_firewalld_enabled

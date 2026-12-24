@@ -18,3 +18,5 @@ mitre-attack-enterprise-v20.1:
     - M1049  # Antivirus/Antimalware
 
 benchmarks: []
+
+scap-security-guide-0.1.83: []

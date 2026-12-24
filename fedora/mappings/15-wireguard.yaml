@@ -22,3 +22,5 @@ mitre-attack-enterprise-v20.1:
     - M1037  # Filter Network Traffic
 
 benchmarks: []
+
+scap-security-guide-0.1.83: []

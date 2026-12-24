@@ -25,3 +25,5 @@ mitre-attack-enterprise-v20.1:
     - M1048  # Application Isolation and Sandboxing
 
 benchmarks: []
+
+scap-security-guide-0.1.83: []

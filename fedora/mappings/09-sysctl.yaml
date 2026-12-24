@@ -34,3 +34,5 @@ mitre-attack-enterprise-v20.1:
     - M1037  # Filter Network Traffic (redirects, source routes, rp_filter)
 
 benchmarks: []
+
+scap-security-guide-0.1.83: []

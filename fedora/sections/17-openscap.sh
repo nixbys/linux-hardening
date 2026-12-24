@@ -7,12 +7,52 @@
 sec_17_openscap() {
 	should_run 17 || return 0
 	section 17 "OpenSCAP compliance scanner"
+	_scap_profile
 	if ((IS_OSTREE)); then
 		_oscap_in_container
 	else
 		_oscap_on_host || return 0
 	fi
 	_oscap_report
+}
+
+# _scap_profile - Sets SCAP_PROFILE, and SCAP_TAILORING when the machine is a
+# single-user desktop (a desktop session and no SSH server): the tailoring leaves out
+# rules that do not apply there, each with its reason in the file. Home servers and
+# anything reachable over SSH are scanned with the full standard profile.
+_scap_profile() {
+	local tailoring="$SCRIPT_DIR/fedora/scap/desktop-tailoring.xml"
+	SCAP_PROFILE=xccdf_org.ssgproject.content_profile_standard
+	SCAP_TAILORING=""
+	if ((! HAS_DESKTOP)) || [[ ! -f "$tailoring" ]] || systemctl is-enabled --quiet sshd 2>/dev/null; then
+		return 0
+	fi
+	SCAP_TAILORING="$tailoring"
+	if ((IS_OSTREE)); then
+		SCAP_PROFILE=xccdf_org.linux-hardening_profile_standard_desktop_image
+	else
+		SCAP_PROFILE=xccdf_org.linux-hardening_profile_standard_desktop
+	fi
+	info "Desktop without an SSH server: the scan leaves out $(_scap_skipped) rules that do not apply to a single-user desktop (reasons in $tailoring)."
+}
+
+# _scap_skipped - How many rules the chosen tailored profile leaves out.
+_scap_skipped() {
+	awk -v p="$SCAP_PROFILE" '
+		index($0, "id=\"" p "\"") { on = 1 }
+		on && /selected="false"/ { n++ }
+		on && /<\/xccdf:Profile>/ { on = 0 }
+		END { print n + 0 }
+	' "$SCAP_TAILORING"
+}
+
+# _scap_rule_section - The section whose mapping lists an SSG rule (short ID), if any.
+_scap_rule_section() {
+	awk -v r="$1" '
+		/^section:/ { s = $2 }
+		/^[^ #]/ { k = ($0 ~ /^scap-security-guide/) }
+		k && $1 == "-" && $2 == r { print s; exit }
+	' "$SCRIPT_DIR"/fedora/mappings/*.yaml 2>/dev/null | head -n 1
 }
 
 # Image-based systems: scan the host read-only from a throwaway Fedora container
@@ -32,7 +72,12 @@ _oscap_in_container() {
 		# Its package cache lives in memory: the container is thrown away anyway.
 		# oscap exits 2 when rules fail, so success is judged by the results file.
 		((DRY_RUN)) || rm -f /root/scap-results.xml /root/scap-report.html
-		run "podman run --rm --network host --tmpfs /var/cache/libdnf5:rw,size=2g --tmpfs /tmp:rw,size=512m --security-opt label=disable -v /:/host:ro -v /root:/out '$image' sh -c 'dnf -y -q install openscap-scanner scap-security-guide >/dev/null && oscap-chroot /host xccdf eval --profile xccdf_org.ssgproject.content_profile_standard --results /out/scap-results.xml --report /out/scap-report.html /usr/share/xml/scap/ssg/content/ssg-fedora-ds.xml' || true"
+		local mount="" tf=""
+		if [[ -n "$SCAP_TAILORING" ]]; then
+			mount="-v '$SCAP_TAILORING:/tailoring.xml:ro'"
+			tf="--tailoring-file /tailoring.xml"
+		fi
+		run "podman run --rm --network host --tmpfs /var/cache/libdnf5:rw,size=2g --tmpfs /tmp:rw,size=512m --security-opt label=disable -v /:/host:ro -v /root:/out $mount '$image' sh -c 'dnf -y -q install openscap-scanner scap-security-guide >/dev/null && oscap-chroot /host xccdf eval $tf --profile $SCAP_PROFILE --results /out/scap-results.xml --report /out/scap-report.html /usr/share/xml/scap/ssg/content/ssg-fedora-ds.xml' || true"
 		if ((DRY_RUN)); then
 			return 0
 		elif [[ -s /root/scap-results.xml ]]; then
@@ -81,8 +126,10 @@ _oscap_on_host() {
 	info "Available profiles:"
 	run "oscap info '$content' | grep -E '^(Profile|Title)' | head -20 || true"
 	if confirm "Run a baseline scan now (results in /root/scap-report.html)?"; then
-		run "oscap xccdf eval \
-            --profile xccdf_org.ssgproject.content_profile_standard \
+		local tf=""
+		[[ -n "$SCAP_TAILORING" ]] && tf="--tailoring-file '$SCAP_TAILORING'"
+		run "oscap xccdf eval $tf \
+            --profile $SCAP_PROFILE \
             --results /root/scap-results.xml \
             --report  /root/scap-report.html \
             '$content' || true"
@@ -129,10 +176,20 @@ _oscap_report() {
 				printf 'HTML report:  /root/scap-report.html\n\n'
 				printf 'Pass:         %s\n' "$pass_count"
 				printf 'Fail:         %s\n' "$fail_count"
-				printf 'Not checked:  %s\n\n' "$notchecked_count"
-				printf -- '--- Top 25 failing rules ---\n'
-				scap_results /root/scap-results.xml failing 2>/dev/null |
-					head -25 ||
+				printf 'Not checked:  %s\n' "$notchecked_count"
+				printf 'Profile:      %s\n' "$SCAP_PROFILE"
+				if [[ -n "$SCAP_TAILORING" ]]; then
+					printf 'Tailoring:    %s rules left out for a single-user desktop; reasons in %s\n' \
+						"$(_scap_skipped)" "$SCAP_TAILORING"
+				fi
+				printf '\n--- Top 25 failing rules ("section N": that section of this script fixes it) ---\n'
+				local rule short sec
+				scap_results /root/scap-results.xml failing 2>/dev/null | head -25 |
+					while read -r rule; do
+						short="${rule#xccdf_org.ssgproject.content_rule_}"
+						sec="$(_scap_rule_section "$short")"
+						printf '%s%s\n' "$short" "${sec:+  (section $sec)}"
+					done ||
 					printf '(no failures found or XML parse error)\n'
 			} | write_user_report "section-22-openscap-summary-${REPORT_DATE}.txt" || true
 			local fail_n

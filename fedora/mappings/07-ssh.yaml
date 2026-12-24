@@ -4,7 +4,7 @@
 # References only; editions pinned in docs/MAPPING.md. Mappings never affect what the
 # script does.
 section: 7
-reviewed: 2026-11-19
+reviewed: 2026-12-23
 
 nist-csf-2.0:
   - PR.AA-03  # users are authenticated (public keys only)
@@ -41,3 +41,7 @@ mitre-attack-enterprise-v20.1:
 # Nearest benchmark for a distribution without its own. Not filled in yet: item
 # numbers must come from the licensed benchmark, never be guessed.
 benchmarks: []
+
+scap-security-guide-0.1.83:
+  - sshd_disable_root_login
+  - sshd_disable_empty_passwords

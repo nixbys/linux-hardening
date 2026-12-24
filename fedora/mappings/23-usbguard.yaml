@@ -22,3 +22,5 @@ mitre-attack-enterprise-v20.1:
     - M1042  # Disable or Remove Feature or Program
 
 benchmarks: []
+
+scap-security-guide-0.1.83: []
