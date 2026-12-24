@@ -4,6 +4,37 @@
 # ============================================================================
 # Flathub and Flatseal for permission management; optionally Firejail for applications
 # outside Flatpak (inteltechniques.com), with firecfg for desktop integration.
+# _flatpak_app_overrides - Narrow what a few common Flathub apps ask for beyond their
+# job, only for apps installed system-wide. Entry: app ID | override flags | what the
+# user gives up. Taken from each app's Flathub permissions (checked 2026-12-23). Left
+# out on purpose: VPN clients (a wrong override can trip the kill switch) and apps
+# that need security keys, cameras or scanners for their main job (KeePassXC,
+# Bitwarden, browsers, Signal, Telegram, Zoom). Re-grant in Flatseal; undo: --rollback.
+_flatpak_app_overrides() {
+	local -a apps=(
+		"com.discordapp.Discord|--nosocket=pcsc|nothing: the smart-card socket, which a chat app does not use"
+		"md.obsidian.Obsidian|--nofilesystem=/media --nofilesystem=/mnt --nofilesystem=/run/media|vaults on USB or backup drives, until re-granted in Flatseal"
+		"org.gnome.Evince|--nofilesystem=/media --nofilesystem=/run/media|opening files on USB or backup drives by path; the file picker still opens them"
+		"org.videolan.VLC|--nodevice=all --device=dri|DVD, CD and Blu-ray drives and capture devices (webcams, TV cards)"
+		"io.mpv.Mpv|--nodevice=all --device=dri|DVD, CD and Blu-ray drives and capture devices (webcams, TV cards)"
+	)
+	local entry id flags loses
+	local -a found=()
+	for entry in "${apps[@]}"; do
+		IFS='|' read -r id _ _ <<<"$entry"
+		flatpak info --system "$id" &>/dev/null && found+=("$entry")
+	done
+	((${#found[@]})) || return 0
+	confirm "Narrow the permissions of ${#found[@]} installed Flatpak app(s) that ask for more than they need?" || return 0
+	for entry in "${found[@]}"; do
+		IFS='|' read -r id flags loses <<<"$entry"
+		backup_file "/var/lib/flatpak/overrides/$id" || continue
+		run "flatpak override --system $flags $id" &&
+			ok "$id: narrowed ($flags). Gives up: $loses."
+	done
+	return 0
+}
+
 sec_04_flatpak() {
 	should_run 4 || return 0
 	section 4 "Flatpak + Flathub"
@@ -40,6 +71,7 @@ sec_04_flatpak() {
 			run "flatpak override --system --nofilesystem=home" &&
 				ok "Flatpak apps can no longer read your home directory."
 		fi
+		_flatpak_app_overrides
 	fi
 
 	# Metadata removal for files you share (photos, PDFs, documents).
