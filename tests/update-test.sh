@@ -28,6 +28,8 @@ mkdir -p "$UP"
 cp -a "$SRC"/. "$UP"/
 rm -rf "$UP/.git"
 chown -R 0:0 "$UP" # CI checks out as another user; git refuses a repo it doesn't own
+# Only the test keys count here: keep release-signers' comments, drop the real keys.
+sed -i '/^[^#]/d' "$UP/release-signers"
 g -C "$UP" init -q
 release() { # release <version> <signing key or ""> [signers line]
     sed -i "s/^FH_VERSION=.*/FH_VERSION=\"$1\"/" "$UP/core/01-globals.sh"

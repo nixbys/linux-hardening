@@ -102,10 +102,17 @@ sudo fedora-harden.sh --update    # later: the newest signed release, never a do
 tag moved upstream, or the clone has local changes. Going back is one command, which
 it prints. With this install the weekly routine (section 19) checks the clone's
 remote for a newer release tag and notifies you once per release; it installs
-nothing. Release tags are signed by the key with fingerprint
-`SHA256:xNx4TqXP4qkX1sUzjqbyWwf1xaE7Q26XQVnIhF0m8Ek`; compare it with `ssh-keygen -lf` on the key in `release-signers`
-before a first install. Earlier releases are not signed: install the first signed
-one with the download steps above, and `--update` works from there.
+nothing.
+
+Release tags are signed by the key with this fingerprint; before a first install,
+compare it with `ssh-keygen -lf` on the key in `release-signers`:
+
+```
+SHA256:xNx4TqXP4qkX1sUzjqbyWwf1xaE7Q26XQVnIhF0m8Ek
+```
+
+Earlier releases are not signed: install the first signed one with the download
+steps above, and `--update` works from there.
 
 Run it from the clone: `fedora-harden.sh` loads its parts from the folders next to it
 (a symlink to it, e.g. in `/usr/local/bin`, works too).
