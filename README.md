@@ -211,7 +211,7 @@ sudo ./fedora-harden.sh --score                     # what protects this machine
   in CI
 - [docs/MAPPING.md](docs/MAPPING.md): sections mapped to NIST CSF 2.0, NIST SP 800-53
   and MITRE ATT&CK, for reviewers and auditors (references, not a compliance claim)
-- [Spidergraph](https://nixbys.github.io/spidergraph/playbook/#3-operating-systems-endpoint):
+- [Spidergraph](https://nixbys.github.io/spidergraph/playbook/#4-operating-systems-endpoint):
   the wider privacy and security playbook this fits into. Its Section 3 covers the operating
   system on every platform; the other sections cover accounts, network, backups and more,
   from the same sources
