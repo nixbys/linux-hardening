@@ -6,7 +6,12 @@
 # mmap_rnd_bits), BPF JIT hardening, kexec off, ptrace restriction, sysrq off, TTY
 # line disciplines, userfaultfd and TIOCSTI for root only, TCP
 # timestamp privacy, IPv6 privacy extensions and no core dumps. Based on Madaidan's
-# Linux Hardening Guide (linked by privacyguides.org).
+# Linux Hardening Guide (linked by privacyguides.org, last edited 2022) and checked
+# against the maintained Kernel Self Protection Project Recommended Settings
+# (https://kspp.github.io/Recommended_Settings, 2026-12-23). Same values, except where
+# a desktop needs otherwise: ptrace_scope 1, not 3 (debuggers); user namespaces and
+# module loading stay on (Flatpak, Podman and browser sandboxes; hotplug); and no
+# reboot on the first kernel warning (warn_limit/oops_limit).
 sec_09_sysctl() {
 	should_run 9 || return 0
 	section 9 "Kernel & network sysctl hardening"
