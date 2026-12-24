@@ -420,7 +420,7 @@ activity_tier() { # hourly (≥6 active h/day), regular (1–6), light (<1)
         echo light
     fi
 }
-tier_interval() { case "$1" in hourly) echo 3600 ;; regular) echo 21600 ;; *) echo 86400 ;; esac }
+tier_interval() { case "$1" in hourly) echo 3600 ;; regular) echo 21600 ;; *) echo 86400 ;; esac; }
 
 home_free_pct() { df --output=pcent "$1" 2>/dev/null | tail -1 | tr -dc 0-9; }
 
