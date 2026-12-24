@@ -16,7 +16,9 @@ The rest of this file is the developer guide: setup, layout, conventions, releas
 ## Platform
 
 Development, tests and CI run on **Fedora 45**, the latest release the script targets
-(it stays compatible with 44). On a Fedora 45 machine, set up once:
+(it stays compatible with 44). With each Fedora release, move `FH_TESTED_MIN` and
+`FH_TESTED_MAX` in `fedora/lib/00-platform.sh` up in the same PR as the CI matrix; the
+script supports the releases Fedora supports. On a Fedora 45 machine, set up once:
 
 ```bash
 git clone https://github.com/nixbys/linux-hardening.git

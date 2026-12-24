@@ -373,6 +373,46 @@ tier_static() {
             [[ "$(scap_results "$2" failing)" == xccdf_org.ssgproject.content_rule_aide_build_database ]]' \
         _ "$ROOT/fedora/sections/17-openscap.sh" "$ROOT/tests/fixtures/scap-results-sample.xml"
 
+    # Release lifecycle (#67): the scorecard reads SUPPORT_END, and the routine notifies
+    # once per release change or support state, listing .rpmnew files of managed files.
+    check "static: Fedora support row (SUPPORT_END passed, near, far, absent)" bash -c '
+        _score() { SCORE_ROWS+=("$1|$2|$3|${4:-}"); }
+        source <(sed -n "/^protection_scorecard() {/,/^}/p" "$1")
+        platform_score_rows() { :; }
+        have_cmd() { command -v "$1" >/dev/null; }
+        t="$(mktemp -d)"
+        printf "SUPPORT_END=2000-01-01\n" >"$t/past"
+        printf "SUPPORT_END=%s\n" "$(date -d "+20 days" +%F)" >"$t/near"
+        printf "SUPPORT_END=\"%s\"\n" "$(date -d "+200 days" +%F)" >"$t/far"
+        printf "ID=fedora\n" >"$t/none"
+        row() {
+            SCORE_ROWS=()
+            FH_OS_RELEASE="$t/$1" protection_scorecard >/dev/null 2>&1
+            printf "%s\n" "${SCORE_ROWS[@]}" | awk -F"|" "\$2 == \"Fedora support\" {print \$1}"
+        }
+        [[ "$(row past)" == no && "$(row near)" == info && "$(row far)" == ok && -z "$(row none)" ]]' \
+        _ "$ROOT/core/30-scorecard.sh"
+    check "static: routine release check notifies once and lists .rpmnew files" bash -c '
+        t="$(mktemp -d)" STATE="$t/state" FH_OS_RELEASE="$t/os"
+        mkdir -p "$STATE" "$t/etc"
+        say() { :; }
+        notify() { printf "%s\n" "$2|$3" >>"$t/notes"; }
+        source <(sed -n "/^release_check() {/,/^}/p" "$1")
+        : >"$t/etc/a.conf"
+        : >"$t/etc/a.conf.rpmnew"
+        printf "0  %s\n" "$t/etc/a.conf" >"$STATE/managed.sha256"
+        far="$(date -d "+200 days" +%F)"
+        printf "VERSION_ID=44\nSUPPORT_END=%s\n" "$far" >"$t/os"
+        release_check
+        release_check
+        [[ ! -e "$t/notes" ]] || exit 1
+        printf "VERSION_ID=45\nSUPPORT_END=2000-01-01\n" >"$t/os"
+        release_check
+        release_check
+        [[ "$(grep -c . "$t/notes")" == 2 ]] && grep -q "a.conf.rpmnew" "$t/notes" &&
+            grep -q "out of support" "$t/notes"' \
+        _ "$ROOT/libexec/fedora-harden-routine"
+
     # Regression guard: under `set -e` a post-increment of a zero counter inside (( ))
     # evaluates to 0, returns status 1 and aborts the script.
     check "static: no set -e unsafe post-increments" \

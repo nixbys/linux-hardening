@@ -46,7 +46,7 @@ touches SSH, PAM, the kernel and the firewall: read the `--dry-run` output first
 
 ## Requirements
 
-- **Fedora 44+** (or a compatible Atomic/Universal Blue variant) — tested on the latest Fedora (45) and kept compatible with 44 (see [TESTING.md](TESTING.md))
+- **Fedora 44 or 45** (or a compatible Atomic/Universal Blue variant): the releases Fedora itself supports. The range moves up with each Fedora release; the script warns on others, and `--score` flags a release past its end of support (see [TESTING.md](TESTING.md))
 - `bash` 5.x
 - `sudo` / root access
 - Internet connection (for package installs and firmware updates)

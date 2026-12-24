@@ -38,6 +38,11 @@ IS_ATOMIC_DESKTOP=0      # Set to 1 if Atomic Desktop variant
 IS_GAMING_SPIN=0         # Set to 1 if gaming-oriented spin (Bazzite, etc.)
 FEDORA_VARIANT="unknown" # Human-readable Fedora variant name
 FEDORA_MAJOR=0           # Fedora major version number
+# Tested releases: the ones Fedora itself supports (current and previous). Move both
+# up with each Fedora release, in the same PR as the CI matrix; end-of-life releases
+# are not added back. Rawhide CI gives early notice of the next one.
+FH_TESTED_MIN=44
+FH_TESTED_MAX=45
 # platform_detect - Read /etc/os-release and set the variant and desktop flags.
 platform_detect() {
 	# Distro check: Verify this is a Fedora system and detect variant
@@ -59,9 +64,12 @@ platform_detect() {
 	if [[ "${VERSION_ID:-}" =~ ^[0-9]+([.][0-9]+)?$ ]]; then
 		FEDORA_MAJOR="${VERSION_ID%%.*}"
 	fi
-	if ((FEDORA_MAJOR > 0 && FEDORA_MAJOR < 44)); then
-		warn "Fedora version is '${VERSION_ID:-unknown}' — guide targets Fedora 44+."
+	if ((FEDORA_MAJOR > 0 && FEDORA_MAJOR < FH_TESTED_MIN)); then
+		warn "Fedora version is '${VERSION_ID:-unknown}': tested on Fedora $FH_TESTED_MIN to $FH_TESTED_MAX."
 		confirm "Proceed on this older version?" || exit 0
+	elif ((FEDORA_MAJOR > FH_TESTED_MAX)); then
+		warn "Fedora $FEDORA_MAJOR is newer than the tested releases ($FH_TESTED_MIN to $FH_TESTED_MAX). Package names and defaults change between releases; check for a newer version of this script first."
+		confirm "Proceed on this newer version?" || exit 0
 	fi
 	info "Host: $HOST_LABEL   Distro: ${PRETTY_NAME:-?}   Kernel: $KERNEL_LABEL"
 	info "Variant: ${FEDORA_VARIANT}"
