@@ -140,6 +140,10 @@ parse_args() {
 			list_sections
 			exit 0
 			;;
+		--update)
+			UPDATE_MODE=1
+			shift
+			;;
 		--list-sessions)
 			LIST_SESSIONS_MODE=1
 			shift

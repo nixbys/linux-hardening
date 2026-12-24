@@ -1,0 +1,6 @@
+# Keys that sign release tags (git tag -s with gpg.format=ssh), in git's
+# allowed_signers format: one line per key, "<principal> <key type> <base64 key>".
+# fedora-harden.sh --update checks a new release's tag against this file as it is
+# in the version already installed, so a new key ships in a release signed by the
+# old one (CONTRIBUTING.md: Releasing). No key yet: releases are not signed, and
+# --update refuses.

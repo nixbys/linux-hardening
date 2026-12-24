@@ -9,6 +9,14 @@ main() {
 	fi
 	[[ -n "$RESTORE_FILE" ]] && load_recovery_file "$RESTORE_FILE"
 
+	# --update: verified update of a root-owned git install, nothing else
+	if ((UPDATE_MODE)); then
+		local up_rc=0
+		update_cmd || up_rc=$?
+		EXPECTED_ABORT=1
+		exit "$up_rc"
+	fi
+
 	# --list-sessions: show past sessions without running a full preflight
 	if ((LIST_SESSIONS_MODE)); then
 		((FORCE_GUI)) || draw_banner

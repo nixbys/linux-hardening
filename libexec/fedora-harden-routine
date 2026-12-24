@@ -19,6 +19,7 @@
 #   index             index the home folder; note what grew and flag new large folders (weekly)
 #   exclude-convert   at boot: make approved folders their own subvolumes (left out of snapshots)
 #   notify-failed U   desktop notification that unit U failed (OnFailure= hook)
+#   version-check     note a newer release of the install for updates (weekly, with drift)
 set -uo pipefail
 
 STATE=/var/lib/fedora-harden
@@ -717,6 +718,24 @@ cmd_exclude_convert() {
     : >"$queue"
 }
 
+# A newer release of the install for updates (a root-owned clone in
+# /usr/local/lib/linux-hardening, README): notify once per release. Lists the
+# remote's tags only; installing is left to: sudo fedora-harden.sh --update
+cmd_version_check() {
+    local dir=/usr/local/lib/linux-hardening current newest
+    [[ -d "$dir/.git" && "$(stat -c %u "$dir" 2>/dev/null)" == 0 ]] || return 0
+    current="v$(sed -n 's/^FH_VERSION="\(.*\)"$/\1/p' "$dir/core/01-globals.sh")"
+    newest="$(git -C "$dir" ls-remote --tags --refs origin 'v*' 2>/dev/null |
+        sed 's|.*refs/tags/||' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)"
+    [[ -n "$newest" && "$newest" != "$current" ]] || return 0
+    [[ "$(printf '%s\n%s\n' "$current" "$newest" | sort -V | tail -n 1)" == "$newest" ]] || return 0
+    [[ "$(cat "$STATE/release-notified" 2>/dev/null)" != "$newest" ]] || return 0
+    printf '%s\n' "$newest" >"$STATE/release-notified"
+    say NOTE "release ${newest#v} is out (installed: ${current#v}); update with: sudo fedora-harden.sh --update"
+    notify normal "Hardening update available" \
+        "Version ${newest#v} is out (you have ${current#v}). Check and install it with: sudo fedora-harden.sh --update"
+}
+
 case "${1:-}" in
 detect) cmd_detect ;;
 snapshot) cmd_snapshot ;;
@@ -725,7 +744,14 @@ exclude-convert) cmd_exclude_convert ;;
 cleanup) cmd_cleanup ;;
 scrub) cmd_scrub ;;
 diskspace) cmd_diskspace ;;
-drift) cmd_drift ;;
+drift)
+    # The exit code stays drift's: non-zero means something changed.
+    rc=0
+    cmd_drift || rc=$?
+    cmd_version_check
+    exit "$rc"
+    ;;
+version-check) cmd_version_check ;;
 drift-accept) cmd_drift_accept ;;
 boxes) cmd_boxes ;;
 devclean) cmd_devclean ;;
@@ -733,7 +759,7 @@ flatpak-perms) cmd_flatpak_perms ;;
 summary) cmd_summary ;;
 notify-failed) cmd_notify_failed "${2:?unit}" ;;
 *)
-    sed -n '2,20p' "$0"
+    sed -n '2,21p' "$0"
     exit 2
     ;;
 esac

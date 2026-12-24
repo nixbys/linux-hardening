@@ -167,4 +167,28 @@ Changes land through pull requests with green CI. Before a large change, tag the
 current `main` so users can return to it (for example `pre-fedora44-overhaul`), and
 record user-visible changes in [CHANGELOG.md](CHANGELOG.md).
 
+**Signed release tags.** `--update` installs a release only when its tag is signed by
+a key in `release-signers` of the version already installed. Once, create a signing
+key kept off this machine's everyday accounts, with a backup, and add its public half
+to `release-signers` in a normal pull request:
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/linux-hardening-release -C "linux-hardening releases"
+printf 'releases %s\n' "$(cut -d' ' -f1,2 ~/.ssh/linux-hardening-release.pub)" >> release-signers
+```
+
+Then, for each release, sign the tag that `release.yml` publishes:
+
+```bash
+git -c gpg.format=ssh -c user.signingkey=~/.ssh/linux-hardening-release.pub \
+  tag -s vX.Y.Z -m "vX.Y.Z"
+git -c gpg.format=ssh -c gpg.ssh.allowedSignersFile=release-signers verify-tag vX.Y.Z
+git push origin vX.Y.Z
+```
+
+To replace the key, add the new key to `release-signers` and publish that in a
+release signed with the old key; remove the old key in a later release. Publish the
+key's fingerprint (`ssh-keygen -lf ~/.ssh/linux-hardening-release.pub`) in the README
+so a first install can compare it.
+
 CI, the test tiers and troubleshooting are in [TESTING.md](TESTING.md).
