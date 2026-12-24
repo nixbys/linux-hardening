@@ -2,14 +2,20 @@
 
 ## Unreleased
 
+- Audit rules (#77): section 10 now records the 32-bit forms of the system calls it
+  watches, so a 32-bit program can't change the time, load a kernel module or
+  mount a drive unlogged. It also watches `/etc/gshadow`, `/etc/security/opasswd`,
+  the login records (`utmp`, `wtmp`, `btmp`) and `/etc/hostname` and `/etc/issue`.
+  Seven more SCAP audit rules pass. Deleted files are still logged under `/etc`
+  only, so the desktop profile leaves that rule out.
 - OpenSCAP on image-based systems (#75): the scan container now judges the host's
   PAM and crypto-policy files. They are absolute symlinks, which `oscap-chroot`
   resolved inside the container, so rules such as `no_empty_passwords` reported the
   container's settings instead of the host's.
 - OpenSCAP (#55): on a single-user desktop (a desktop session and no SSH server),
-  section 17 scans with a tailored standard profile that leaves out 21 rules that
+  section 17 scans with a tailored standard profile that leaves out 22 rules that
   don't apply there, each with its reason in `fedora/scap/desktop-tailoring.xml`
-  (22 on image-based systems, where AIDE is covered another way). Home servers and
+  (23 on image-based systems, where AIDE is covered another way). Home servers and
   machines with sshd keep the full profile. The summary says how many rules were
   left out.
 - PAM (#55): section 8 refuses empty passwords (`authselect enable-feature
