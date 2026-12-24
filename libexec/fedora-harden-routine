@@ -19,7 +19,7 @@
 #   index             index the home folder; note what grew and flag new large folders (weekly)
 #   exclude-convert   at boot: make approved folders their own subvolumes (left out of snapshots)
 #   notify-failed U   desktop notification that unit U failed (OnFailure= hook)
-#   release           note a newer release of the install for updates (weekly, with drift)
+#   version-check     note a newer release of the install for updates (weekly, with drift)
 set -uo pipefail
 
 STATE=/var/lib/fedora-harden
@@ -721,7 +721,7 @@ cmd_exclude_convert() {
 # A newer release of the install for updates (a root-owned clone in
 # /usr/local/lib/linux-hardening, README): notify once per release. Lists the
 # remote's tags only; installing is left to: sudo fedora-harden.sh --update
-cmd_release() {
+cmd_version_check() {
     local dir=/usr/local/lib/linux-hardening current newest
     [[ -d "$dir/.git" && "$(stat -c %u "$dir" 2>/dev/null)" == 0 ]] || return 0
     current="v$(sed -n 's/^FH_VERSION="\(.*\)"$/\1/p' "$dir/core/01-globals.sh")"
@@ -745,10 +745,13 @@ cleanup) cmd_cleanup ;;
 scrub) cmd_scrub ;;
 diskspace) cmd_diskspace ;;
 drift)
-    cmd_drift
-    cmd_release
+    # The exit code stays drift's: non-zero means something changed.
+    rc=0
+    cmd_drift || rc=$?
+    cmd_version_check
+    exit "$rc"
     ;;
-release) cmd_release ;;
+version-check) cmd_version_check ;;
 drift-accept) cmd_drift_accept ;;
 boxes) cmd_boxes ;;
 devclean) cmd_devclean ;;

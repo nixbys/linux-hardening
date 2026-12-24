@@ -27,6 +27,7 @@ ssh-keygen -q -t ed25519 -N '' -f "$W/other" -C other
 mkdir -p "$UP"
 cp -a "$SRC"/. "$UP"/
 rm -rf "$UP/.git"
+chown -R 0:0 "$UP" # CI checks out as another user; git refuses a repo it doesn't own
 g -C "$UP" init -q
 release() { # release <version> <signing key or ""> [signers line]
     sed -i "s/^FH_VERSION=.*/FH_VERSION=\"$1\"/" "$UP/core/01-globals.sh"
@@ -85,10 +86,10 @@ if upd && grep -q "Up to date (v9.0.0)" "$W/out"; then pass "never downgrades"; 
 install_at v1.1.0
 mkdir -p /var/lib/fedora-harden
 rm -f /var/lib/fedora-harden/release-notified
-bash "$SRC/libexec/fedora-harden-routine" release
+bash "$SRC/libexec/fedora-harden-routine" version-check
 first="$(cat /var/lib/fedora-harden/release-notified 2>/dev/null)"
 touch -d '2000-01-01' /var/lib/fedora-harden/release-notified
-bash "$SRC/libexec/fedora-harden-routine" release
+bash "$SRC/libexec/fedora-harden-routine" version-check
 if [[ "$first" == v1.2.0 && "$(stat -c %Y /var/lib/fedora-harden/release-notified)" -lt 1000000000 ]]; then
     pass "routine notes v1.2.0 once"
 else bad "routine: noted '$first'"; fi
