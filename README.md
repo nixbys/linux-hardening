@@ -125,10 +125,14 @@ Run it from the clone: `fedora-harden.sh` loads its parts from the folders next 
 | `libexec/` | The `--gui` window and the routine helper, installed by the script |
 | `tests/` | The test suite and `verify-host.sh` |
 
-> **Non-interactive runs (`--yes`)** accept every recommendation, with one safety
-> exception: SSH hardening is skipped (and reported as a HIGH follow-up item) when
-> the target user has no public key in `~/.ssh/authorized_keys`, because disabling
-> password logins would lock you out.
+> **SSH without a key.** Section 7 turns password logins off only once a key login
+> works. When the target user has no key, it creates one
+> (`~/.ssh/fedora-harden-login_ed25519`), authorizes it and keeps password logins on:
+> a save point, so nothing can lock you out. Copy the key to the device you log in
+> from (the follow-up item gives the commands), log in with it once, then run
+> `sudo ./fedora-harden.sh --only 7` again: it sees that login in the system log and
+> turns password logins off. Until then, each run tells you what is left, and
+> `--rollback` removes the key with the rest. The same happens under `--yes`.
 
 ## All Options
 
