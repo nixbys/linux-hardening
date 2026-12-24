@@ -85,6 +85,26 @@ Releases up to 1.1.0 were built before the repository was renamed from
 
 `./fedora-harden.sh --version` shows which release you have.
 
+### Install for updates
+
+A root-owned clone in `/usr/local/lib` keeps code that runs as root out of reach of
+your user account, and lets `--update` move to a new release after checking that its
+tag is signed by a key in `release-signers` of the version you already have:
+
+```bash
+sudo git clone https://github.com/nixbys/linux-hardening.git /usr/local/lib/linux-hardening
+sudo git -C /usr/local/lib/linux-hardening checkout v1.2.1
+sudo ln -s /usr/local/lib/linux-hardening/fedora-harden.sh /usr/local/bin/fedora-harden.sh
+sudo fedora-harden.sh --update    # later: the newest signed release, never a downgrade
+```
+
+`--update` stops with nothing changed when the tag's signature doesn't check out, a
+tag moved upstream, or the clone has local changes. Going back is one command, which
+it prints. With this install the weekly routine (section 19) checks the clone's
+remote for a newer release tag and notifies you once per release; it installs
+nothing. Releases are not signed yet: until `release-signers` lists a key,
+`--update` refuses and the download steps above are the way to update.
+
 Run it from the clone: `fedora-harden.sh` loads its parts from the folders next to it
 (a symlink to it, e.g. in `/usr/local/bin`, works too).
 
@@ -128,6 +148,8 @@ sudo ./fedora-harden.sh [options]
       --only <list>       Comma-separated sections to run exclusively
       --list              List all section numbers & names and exit
       --list-sessions     List all past hardening sessions with their status
+      --update            Update a root-owned git install to the newest release,
+                          after checking its signature (see Install for updates)
       --rollback [id|all] Roll back changes from the last session (or session <id>)
                           Use 'all' for a full-reset rollback of every session
   -V, --version           Show the version and exit
@@ -162,7 +184,9 @@ them for your own use. Log messages never contain keys or passwords.
 **What it contacts.** Only what the work needs: Fedora's package repositories,
 Flathub, addons.mozilla.org (Firefox extensions), GitHub for one pinned,
 checksum-verified file (arkenfox), the ClamAV signature servers, and the container
-registries of the images it uses. There is no telemetry. After a run the system
+registries of the images it uses. With the install for updates, the weekly routine
+also lists the release tags on GitHub (no account, no data sent beyond the request).
+There is no telemetry. After a run the system
 itself contacts less: DNS goes only to Quad9 over TLS, the host name is no longer
 announced on the local network (LLMNR off; mDNS off unless you game or create),
 Fedora's countme, ABRT crash reports and fwupd report uploads stay off, and

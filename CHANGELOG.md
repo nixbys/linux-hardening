@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Updates (#66): `--update` moves a root-owned git install (README: Install for
+  updates) to the newest release after checking the tag's SSH signature against
+  `release-signers` of the installed version; it never downgrades and stops with
+  nothing changed on a bad signature, a moved tag or local changes. The weekly
+  routine notes a new release once. Releases aren't signed yet, so `--update`
+  refuses until `release-signers` lists a key.
 - Audit rules (#77): section 10 now records the 32-bit forms of the system calls it
   watches, so a 32-bit program can't change the time, load a kernel module or
   mount a drive unlogged. It also watches `/etc/gshadow`, `/etc/security/opasswd`,

@@ -80,6 +80,8 @@
 #                           from the very first run (failsafe complete reversal).
 #                           Sessions without a journal have backed-up files restored;
 #                           use --list-sessions first to view available session IDs.
+#        --update           Update a root-owned git install to the newest release,
+#                           after checking its signature (README: Install for updates)
 #    -V, --version          Show the version and exit
 #    -h, --help             Show this help and exit
 #
@@ -238,6 +240,8 @@ source "$SCRIPT_DIR/core/34-recovery-file.sh"
 source "$SCRIPT_DIR/core/35-actionable-items.sh"
 # shellcheck source=core/36-summary.sh
 source "$SCRIPT_DIR/core/36-summary.sh"
+# shellcheck source=core/37-update.sh
+source "$SCRIPT_DIR/core/37-update.sh"
 # shellcheck source=core/38-main.sh
 source "$SCRIPT_DIR/core/38-main.sh"
 

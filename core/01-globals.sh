@@ -135,6 +135,7 @@ SESSION_STATUS="running"         # Updated to 'completed' or 'aborted' on exit
 SESSION_REPORT_WRITTEN=0         # Guards against double-write on abort path
 ROLLBACK_SESSION_ID=""           # Session ID to roll back (set by --rollback)
 LIST_SESSIONS_MODE=0             # Set by --list-sessions
+UPDATE_MODE=0                    # Set by --update
 
 # Colors (disabled if not a tty)
 if [[ -t 1 ]]; then

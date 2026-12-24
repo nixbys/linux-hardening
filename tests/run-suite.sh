@@ -457,6 +457,8 @@ tier_quick() {
             ok="$(grep -o "\"state\":\"ok\"" <<<"$out" | wc -l)" && no="$(grep -o "\"state\":\"no\"" <<<"$out" | wc -l)" &&
             [[ "$out" == *"\"ok\":$ok,\"total\":$((ok + no))}" ]]' _ "$ROOT" "$IMG_QUICK"
     expect_rc "quick: --json without --score exits 2" 2 quick_run --json
+    check "quick: --update checks release signatures (tests/update-test.sh)" \
+        podman run --rm -v "$ROOT:/opt/fedora-hardening:ro,z" --entrypoint /opt/fedora-hardening/tests/update-test.sh "$IMG_QUICK"
     expect_rc "quick: --profile accepts the private use case" 0 quick_run --dry-run --yes --only 19 --profile private,dev
     expect_rc "quick: --recovery-backup needs on or off" 2 quick_run --recovery-backup maybe
     expect_rc "quick: --restore of a missing file exits 2" 2 quick_run --restore /nonexistent
