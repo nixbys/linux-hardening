@@ -180,7 +180,7 @@ printf 'releases %s\n' "$(cut -d' ' -f1,2 ~/.ssh/linux-hardening-release.pub)" >
 Then, for each release, sign the tag that `release.yml` publishes:
 
 ```bash
-git -c gpg.format=ssh -c user.signingkey=~/.ssh/linux-hardening-release.pub \
+git -c gpg.format=ssh -c user.signingkey="$HOME/.ssh/linux-hardening-release.pub" \
   tag -s vX.Y.Z -m "vX.Y.Z"
 git -c gpg.format=ssh -c gpg.ssh.allowedSignersFile=release-signers verify-tag vX.Y.Z
 git push origin vX.Y.Z

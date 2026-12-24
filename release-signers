@@ -2,5 +2,6 @@
 # allowed_signers format: one line per key, "<principal> <key type> <base64 key>".
 # fedora-harden.sh --update checks a new release's tag against this file as it is
 # in the version already installed, so a new key ships in a release signed by the
-# old one (CONTRIBUTING.md: Releasing). No key yet: releases are not signed, and
-# --update refuses.
+# old one (CONTRIBUTING.md: Releasing). Fingerprint of the key below:
+# SHA256:xNx4TqXP4qkX1sUzjqbyWwf1xaE7Q26XQVnIhF0m8Ek
+releases ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGsrg13VtI20KEorQzJq25yJBD4+K71d+uqo7Qtjc1m4

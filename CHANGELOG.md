@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 1.3.0 - 2026-12-24
+
+- Releases: tags are SSH-signed from this release on, and `--update` checks them
+  against `release-signers` (key fingerprint in the README). This is the first signed
+  release: install it with the download steps, and `--update` works from here.
 - Updates (#66): `--update` moves a root-owned git install (README: Install for
   updates) to the newest release after checking the tag's SSH signature against
   `release-signers` of the installed version; it never downgrades and stops with
