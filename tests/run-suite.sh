@@ -617,9 +617,13 @@ tier_full() {
         record FAIL "full: dry-run left /etc untouched" "$(wc -l <<<"$changed") file(s) changed"
     fi
 
+    # --- section 7 without a key: the save point, in its own container -------
+    check "full: section 7 creates a key and keeps passwords on until it is used (tests/ssh-key-test.sh)" \
+        "$ROOT/tests/ssh-key-test.sh" "$IMG_FULL" "$ROOT"
+
     # --- real run -------------------------------------------------------------
-    # The SSH section refuses (in --yes mode) to disable password logins unless the
-    # target user has a public key, so give testuser one first.
+    # Section 7 keeps password logins on until a key login works (tests/ssh-key-test.sh
+    # covers that path); give testuser a key so this run takes the key-only path.
     check "full: install SSH key for testuser" fx bash -c '
         ssh-keygen -A >/dev/null &&
         install -d -m 700 -o testuser -g testuser /home/testuser/.ssh &&

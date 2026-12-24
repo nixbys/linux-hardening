@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- SSH (section 7): without a key for the target user, the section no longer skips.
+  It creates a login key, authorizes it, applies the rest of the SSH hardening and
+  keeps password logins on as a save point. A later run turns password logins off
+  once the system log shows a login with that key (or another key was added).
+  `--rollback` removes the key and the save point.
+
 ## 1.3.0 - 2026-12-24
 
 - Releases: tags are SSH-signed from this release on, and `--update` checks them
