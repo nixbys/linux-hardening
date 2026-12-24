@@ -1,86 +1,106 @@
 {
-  "about": "Guidance fedora-harden.sh follows. tests/check-references.py fingerprints each page's main content; the weekly 'Reference watch' workflow opens an issue when one changes. After reviewing a change, run: python3 tests/check-references.py --update",
+  "about": "Guidance fedora-harden.sh follows. tests/check-references.py fingerprints each page's main content; the weekly 'Reference watch' workflow opens an issue when one changes. After reviewing a change, run: python3 tests/check-references.py --update Each page also records 'changed', the date its fingerprint last changed (or was first stored); a page unchanged for a year is listed as possibly unmaintained until its advice is checked and 'confirmed' is set to that date.",
   "reviewed": "2026-12-23",
   "sources": [
     {
       "id": "pg-linux-overview",
-      "title": "Privacy Guides — Linux Overview",
+      "title": "Privacy Guides: Linux Overview",
       "url": "https://www.privacyguides.org/en/os/linux-overview/",
       "type": "html",
       "sections": "1, 2, 4, 5, 11b, 13, 22",
       "covers": "microcode/fwupd, SELinux, Flatpak defaults, Wayland, ZRAM/swap, MAC randomization, hostname, countme",
       "fingerprint": "114f8dc31969cb1d356db5cf7abd72db4c6ea9f5776ab91ca69d36b0368c4241",
-      "reviewed": "2026-12-23"
+      "reviewed": "2026-12-23",
+      "changed": "2026-12-23"
     },
     {
       "id": "pg-desktop",
-      "title": "Privacy Guides — Desktop/PC (distributions)",
+      "title": "Privacy Guides: Desktop/PC (distributions)",
       "url": "https://www.privacyguides.org/en/desktop/",
       "type": "html",
       "sections": "platform support",
       "covers": "Fedora, Fedora Atomic, Secureblue recommendations",
       "fingerprint": "20e4750c71f6efc9113c5144e5e55ee2f2b934cf3e15773561eaa2a38df2bcf1",
-      "reviewed": "2026-12-23"
+      "reviewed": "2026-12-23",
+      "changed": "2026-12-23"
     },
     {
       "id": "pg-linux-sandboxing",
-      "title": "Privacy Guides — Linux Application Sandboxing",
+      "title": "Privacy Guides: Linux Application Sandboxing",
       "url": "https://www.privacyguides.org/articles/2022/04/22/linux-application-sandboxing/",
       "type": "html",
       "sections": "4, 18",
       "covers": "Flatpak permission revocation, Firejail caveats, SELinux, rootless Podman",
       "fingerprint": "dc4c14c52b347ae07a018a2aa2f0dba5e0f04ac8dba977e9accb97069d3a3edb",
-      "reviewed": "2026-12-23"
+      "reviewed": "2026-12-23",
+      "changed": "2026-12-23"
     },
     {
       "id": "pg-dns",
-      "title": "Privacy Guides — DNS Resolvers",
+      "title": "Privacy Guides: DNS Resolvers",
       "url": "https://www.privacyguides.org/en/dns/",
       "type": "html",
       "sections": "11, 14",
       "covers": "recommended DoT/DoH providers (Quad9, Mullvad DNS, ...)",
       "fingerprint": "01c9d7b7856568789b3f552c637f085190a055c112334662d5a93402414e9a2e",
-      "reviewed": "2026-12-23"
+      "reviewed": "2026-12-23",
+      "changed": "2026-12-23"
     },
     {
       "id": "pg-desktop-browsers",
-      "title": "Privacy Guides — Desktop Browsers",
+      "title": "Privacy Guides: Desktop Browsers",
       "url": "https://www.privacyguides.org/en/desktop-browsers/",
       "type": "html",
       "sections": "14",
       "covers": "Firefox settings, arkenfox, extensions",
       "fingerprint": "55da592ed92b03e4b9a2827c8446ce78ae18962e25d8612c66bcf68b598334a7",
-      "reviewed": "2026-12-23"
+      "reviewed": "2026-12-23",
+      "changed": "2026-12-23"
     },
     {
       "id": "it-telemetry-guide",
-      "title": "IntelTechniques — 2026 OS Telemetry Guide",
+      "title": "IntelTechniques: 2026 OS Telemetry Guide",
       "url": "https://inteltechniques.com/2026.telemetry.html",
       "type": "html",
       "sections": "6, 14",
       "covers": "Linux telemetry stance; OpenSnitch application firewall recommendation",
       "fingerprint": "c36a38569d5b8fd52c60828d2e12c86ed8fc8e726bd020efdf140e0ce916b6bd",
-      "reviewed": "2026-12-23"
+      "reviewed": "2026-12-23",
+      "changed": "2026-12-23"
     },
     {
       "id": "it-linux-commands",
-      "title": "IntelTechniques — Linux terminal commands (Extreme Privacy companion)",
+      "title": "IntelTechniques: Linux terminal commands (Extreme Privacy companion)",
       "url": "https://inteltechniques.com/EP/linux.commands.txt",
       "type": "text",
       "sections": "4, 14",
       "covers": "mat2, DNS filtering, update routine",
       "fingerprint": "fd1715d503460597f1f24862bd6584cae444efbf9e6b4129ec79f464179dba3d",
-      "reviewed": "2026-12-23"
+      "reviewed": "2026-12-23",
+      "changed": "2026-12-23"
     },
     {
       "id": "madaidan-linux",
-      "title": "Madaidan — Linux Hardening Guide (linked by Privacy Guides)",
+      "title": "Madaidan: Linux Hardening Guide (linked by Privacy Guides)",
       "url": "https://madaidans-insecurities.github.io/guides/linux-hardening.html",
       "type": "html",
-      "sections": "9, 9b, 9c, 22",
-      "covers": "sysctl set, kernel boot options (memory and IOMMU/DMA), module blocklist, core dumps",
+      "sections": "9b, 9c, 22, DMA boot options",
+      "covers": "module blocklist, io_uring, core dumps, IOMMU/DMA boot options. Last edited 2022-03-19; its sysctl and memory boot options were checked against KSPP Recommended Settings on 2026-12-23",
       "fingerprint": "b18c13f38b723b0c35b1289903cf5b06749cb2ef877d05107a1a1b28c2cfc9d3",
-      "reviewed": "2026-12-23"
+      "reviewed": "2026-12-23",
+      "changed": "2022-03-19",
+      "confirmed": "2026-12-23"
+    },
+    {
+      "id": "kspp-settings",
+      "title": "Kernel Self Protection Project: Recommended Settings",
+      "url": "https://kspp.github.io/Recommended_Settings",
+      "type": "html",
+      "sections": "9, kernel boot options",
+      "covers": "sysctl values, kernel command line options (init_on_free, slab_nomerge, page_alloc.shuffle, randomize_kstack_offset, hash_pointers, proc_mem.force_override)",
+      "fingerprint": "2bd0db4030c6732ad7784025ace0db55d885affac8da2c819471f6931de3aef0",
+      "reviewed": "2026-12-23",
+      "changed": "2026-12-23"
     },
     {
       "id": "arkenfox-release",

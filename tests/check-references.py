@@ -9,6 +9,10 @@ the version pinned in the script (core/01-globals.sh).
     python3 tests/check-references.py --update     # after review: store new fingerprints
     python3 tests/check-references.py --markdown F # also write a Markdown report to F
 
+A page whose fingerprint has not changed for STALE_DAYS (its "changed" date, or a
+later "confirmed" date) is listed as stale: it may no longer be maintained. After
+checking that its advice still holds, set "confirmed" to today's date, or replace it.
+
 Standard library only, so it runs on a stock Fedora image and in CI.
 """
 
@@ -28,6 +32,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "docs" / "references.json"
 SCRIPT = ROOT / "core" / "01-globals.sh"  # the script's pinned versions
+STALE_DAYS = 365
 USER_AGENT = "fedora-harden-reference-check/1.0 (+https://github.com/nixbys/linux-hardening)"
 
 
@@ -149,9 +154,12 @@ def check(source: dict) -> tuple[str, str]:
         text = main_text(fetch(source["url"]), source["type"], source.get("selector", ""))
         new = fingerprint(text)
         source["_new"] = new
-        if new == source.get("fingerprint"):
-            return "ok", "unchanged"
-        return "changed", "content changed since the last review"
+        if new != source.get("fingerprint"):
+            return "changed", "content changed since the last review"
+        last = max(source.get("changed", ""), source.get("confirmed", ""))
+        if last and dt.date.fromisoformat(last) < dt.date.today() - dt.timedelta(days=STALE_DAYS):
+            return "stale", f"unchanged since {last}: confirm it is still maintained"
+        return "ok", "unchanged"
     # network/parse errors (a truncated download included): reported, not fatal
     except (OSError, http.client.HTTPException, ValueError, KeyError) as exc:
         return "error", f"{type(exc).__name__}: {exc}"
@@ -170,7 +178,7 @@ def main() -> int:
         rows.append((src, status, detail))
         print(f"{status.upper():8} {src['id']:28} {detail}")
 
-    changed = [r for r in rows if r[1] == "changed"]
+    changed = [r for r in rows if r[1] in ("changed", "stale")]
     errors = [r for r in rows if r[1] == "error"]
 
     if args.markdown:
@@ -181,16 +189,23 @@ def main() -> int:
             "|---|---|---|",
         ]
         for src, status, detail in rows:
-            if status != "ok":
+            if status in ("changed", "error"):
                 link = src.get("url") or f"https://github.com/{src['repo']}/releases"
                 lines.append(f"| [{src['title']}]({link}) | {src['sections']} | {detail} |")
+        stale = [r for r in rows if r[1] == "stale"]
+        if stale:
+            lines += ["", f"**Unchanged for a year: confirm it is still maintained** ({STALE_DAYS} days)", ""]
+            for src, _, detail in stale:
+                lines.append(f"- [{src['title']}]({src['url']}) (sections {src['sections']}): {detail}")
         lines += [
             "",
             "**To resolve:** read the changes, update the script where the advice changed",
             "(bump `ARKENFOX_VERSION`/`ARKENFOX_SHA256` in `core/01-globals.sh` for a new",
             "arkenfox release),",
             "then run `python3 tests/check-references.py --update` and commit",
-            "`docs/references.json`. This issue updates itself on the next weekly run.",
+            "`docs/references.json`. For a stale source, check its advice against a maintained",
+            'one and set its `"confirmed"` date, or replace it. This issue updates itself on the',
+            "next weekly run.",
         ]
         Path(args.markdown).write_text("\n".join(lines) + "\n")
 
@@ -198,6 +213,8 @@ def main() -> int:
         today = dt.date.today().isoformat()
         for src, status, _ in rows:
             if status != "error" and src.get("type") != "github-release":
+                if src.get("fingerprint") != src["_new"] or "changed" not in src:
+                    src["changed"] = today
                 src["fingerprint"] = src["_new"]
                 src["reviewed"] = today
             src.pop("_new", None)

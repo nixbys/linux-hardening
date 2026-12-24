@@ -3,7 +3,11 @@
 # Memory-safety options on the kernel command line. They cost about 1-5% in some
 # workloads (init_on_free zeroes freed memory), so they are opt-in: asked, or
 # --kernel-hardening; never by default with --yes, and not offered for gaming.
-KERNEL_HARDENING_ARGS=(init_on_free=1 slab_nomerge page_alloc.shuffle=1 randomize_kstack_offset=on)
+# hash_pointers=always keeps kernel addresses out of logs (kernel 6.17+; older kernels
+# ignore it). proc_mem.force_override=ptrace stops writes to read-only memory through
+# /proc/PID/mem except by a debugger. Kernel Self Protection Project, Recommended
+# Settings (https://kspp.github.io/Recommended_Settings), checked 2026-12-23.
+KERNEL_HARDENING_ARGS=(init_on_free=1 slab_nomerge page_alloc.shuffle=1 randomize_kstack_offset=on hash_pointers=always proc_mem.force_override=ptrace)
 # IOMMU on and strict, and no DMA by PCI bridges before it starts: a device on
 # Thunderbolt/USB4 or PCIe can then read only the memory the kernel gives it.
 # Asked separately (default no): a few laptops' firmware handles the IOMMU badly.

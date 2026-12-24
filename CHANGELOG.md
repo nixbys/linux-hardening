@@ -14,6 +14,12 @@
   days before and when support ends. A release newer than the tested range (44 to 45)
   now warns and asks, like an older one. After a release upgrade, the routine notifies
   once and lists `.rpmnew` files next to hardened configs.
+- Kernel boot hardening (opt-in) adds `hash_pointers=always` and
+  `proc_mem.force_override=ptrace`, from the Kernel Self Protection Project's
+  Recommended Settings, now the maintained source for section 9's sysctl and boot
+  options (#64).
+- Reference watch: a source unchanged for a year is listed as possibly unmaintained
+  until its advice is checked again (#64).
 
 ## 1.2.1 — 2026-12-18
 

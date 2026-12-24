@@ -150,6 +150,11 @@ The weekly **Reference watch** workflow opens an issue when a source in
 3. Run the tests, then record the review:
    `python3 tests/check-references.py --update`, and commit `docs/references.json`.
 
+Open "guidance changed" issues are reviewed at least quarterly, so they don't pile up.
+A source unchanged for a year is listed as possibly unmaintained: check its advice
+against a maintained source, then set its `confirmed` date in `docs/references.json`,
+or replace it.
+
 The same workflow runs `tests/check-overlap.py`, which reports any run of 12 or more
 words in the README, the docs or a code comment that repeats a source word for word,
 and opens its own issue. Write the guidance in the project's own words; a quotation
