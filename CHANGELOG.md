@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- OpenSCAP on image-based systems (#75): the scan container now judges the host's
+  PAM and crypto-policy files. They are absolute symlinks, which `oscap-chroot`
+  resolved inside the container, so rules such as `no_empty_passwords` reported the
+  container's settings instead of the host's.
 - OpenSCAP (#55): on a single-user desktop (a desktop session and no SSH server),
   section 17 scans with a tailored standard profile that leaves out 21 rules that
   don't apply there, each with its reason in `fedora/scap/desktop-tailoring.xml`

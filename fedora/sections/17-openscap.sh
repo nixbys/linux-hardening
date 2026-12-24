@@ -72,12 +72,14 @@ _oscap_in_container() {
 		# Its package cache lives in memory: the container is thrown away anyway.
 		# oscap exits 2 when rules fail, so success is judged by the results file.
 		((DRY_RUN)) || rm -f /root/scap-results.xml /root/scap-report.html
+		# scan-in-container.sh installs the scanner and points the host's absolute
+		# symlinks (PAM, crypto policies) at the host's files before scanning (#75).
 		local mount="" tf=""
 		if [[ -n "$SCAP_TAILORING" ]]; then
 			mount="-v '$SCAP_TAILORING:/tailoring.xml:ro'"
 			tf="--tailoring-file /tailoring.xml"
 		fi
-		run "podman run --rm --network host --tmpfs /var/cache/libdnf5:rw,size=2g --tmpfs /tmp:rw,size=512m --security-opt label=disable -v /:/host:ro -v /root:/out $mount '$image' sh -c 'dnf -y -q install openscap-scanner scap-security-guide >/dev/null && oscap-chroot /host xccdf eval $tf --profile $SCAP_PROFILE --results /out/scap-results.xml --report /out/scap-report.html /usr/share/xml/scap/ssg/content/ssg-fedora-ds.xml' || true"
+		run "podman run --rm --network host --tmpfs /var/cache/libdnf5:rw,size=2g --tmpfs /tmp:rw,size=512m --security-opt label=disable -v /:/host:ro -v /root:/out -v '$SCRIPT_DIR/fedora/scap/scan-in-container.sh:/scan.sh:ro' $mount '$image' sh /scan.sh $tf --profile $SCAP_PROFILE --results /out/scap-results.xml --report /out/scap-report.html || true"
 		if ((DRY_RUN)); then
 			return 0
 		elif [[ -s /root/scap-results.xml ]]; then
