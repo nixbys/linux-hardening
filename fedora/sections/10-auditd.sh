@@ -33,16 +33,25 @@ sec_10_auditd() {
 -b 8192
 -f 1
 
+# System-call rules come in pairs: 64-bit programs use arch=b64, and 32-bit programs
+# still running through the compatibility interface use arch=b32. A b64 rule alone
+# misses the same call made from a 32-bit program.
+
 # Identity / credential files
 -w /etc/passwd    -p wa -k identity
 -w /etc/group     -p wa -k identity
 -w /etc/shadow    -p wa -k identity
+-w /etc/gshadow   -p wa -k identity
+-w /etc/security/opasswd -p wa -k identity
 -w /etc/sudoers   -p wa -k sudoers
 -w /etc/sudoers.d/ -p wa -k sudoers
 
-# Login history
+# Login history and sessions
 -w /var/log/lastlog -p wa -k logins
 -w /var/run/faillock/ -p wa -k logins
+-w /var/run/utmp -p wa -k session
+-w /var/log/wtmp -p wa -k session
+-w /var/log/btmp -p wa -k session
 
 # Privilege escalation
 -w /usr/bin/sudo -p x -k sudo_usage
@@ -61,29 +70,41 @@ sec_10_auditd() {
 -w /sbin/insmod   -p x -k modules
 -w /sbin/rmmod    -p x -k modules
 -w /sbin/modprobe -p x -k modules
--a always,exit -F arch=b64 -S init_module -k modules
+# modprobe loads through finit_module; init_module is the older path.
+-a always,exit -F arch=b64 -S init_module,finit_module,delete_module -k modules
+-a always,exit -F arch=b32 -S init_module,finit_module,delete_module -k modules
 
 # setuid/setgid execves that land as root
 -a always,exit -F arch=b64 -S execve -C uid!=euid -F euid=0 -k setuid
 -a always,exit -F arch=b64 -S execve -C gid!=egid -F egid=0 -k setgid
+-a always,exit -F arch=b32 -S execve -C uid!=euid -F euid=0 -k setuid
+-a always,exit -F arch=b32 -S execve -C gid!=egid -F egid=0 -k setgid
 
 # System time changes (inteltechniques.com)
 -a always,exit -F arch=b64 -S adjtimex,settimeofday,clock_settime -k time_change
+-a always,exit -F arch=b32 -S adjtimex,settimeofday,clock_settime,clock_settime64,stime -k time_change
 -w /etc/localtime -p wa -k time_change
 
 # Network configuration changes (inteltechniques.com)
 -a always,exit -F arch=b64 -S sethostname,setdomainname -k network_config
+-a always,exit -F arch=b32 -S sethostname,setdomainname -k network_config
 -w /etc/hosts        -p wa -k network_config
+-w /etc/hostname     -p wa -k network_config
+-w /etc/issue        -p wa -k network_config
+-w /etc/issue.net    -p wa -k network_config
 -w /etc/network/     -p wa -k network_config
 -w /etc/sysconfig/network -p wa -k network_config
 
 # File system mounts (inteltechniques.com)
 -a always,exit -F arch=b64 -S mount -k mounts
+-a always,exit -F arch=b32 -S mount -k mounts
 
 # Files deleted or renamed by users under /etc (inteltechniques.com). Limited to
 # /etc: logging every delete everywhere floods the log during builds, browser
 # cache churn and game updates for little value.
--a always,exit -F arch=b64 -S unlink,unlinkat,rename,renameat -F dir=/etc -F auid>=1000 -F auid!=4294967295 -k delete
+# renameat2 is what current coreutils mv uses.
+-a always,exit -F arch=b64 -S unlink,unlinkat,rename,renameat,renameat2 -F dir=/etc -F auid>=1000 -F auid!=4294967295 -k delete
+-a always,exit -F arch=b32 -S unlink,unlinkat,rename,renameat,renameat2 -F dir=/etc -F auid>=1000 -F auid!=4294967295 -k delete
 
 # Uncomment to lock the ruleset at boot (requires reboot to change):
 # -e 2
