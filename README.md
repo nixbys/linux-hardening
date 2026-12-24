@@ -71,7 +71,7 @@ Each release ships a tarball, its checksum and a signed build attestation, so yo
 can check what you're about to run as root:
 
 ```bash
-v=1.2.1
+v=1.3.0
 curl -LO https://github.com/nixbys/linux-hardening/releases/download/v$v/linux-hardening-$v.tar.gz
 curl -LO https://github.com/nixbys/linux-hardening/releases/download/v$v/SHA256SUMS
 sha256sum -c SHA256SUMS
@@ -93,7 +93,7 @@ tag is signed by a key in `release-signers` of the version you already have:
 
 ```bash
 sudo git clone https://github.com/nixbys/linux-hardening.git /usr/local/lib/linux-hardening
-sudo git -C /usr/local/lib/linux-hardening checkout v1.2.1
+sudo git -C /usr/local/lib/linux-hardening checkout v1.3.0
 sudo ln -s /usr/local/lib/linux-hardening/fedora-harden.sh /usr/local/bin/fedora-harden.sh
 sudo fedora-harden.sh --update    # later: the newest signed release, never a downgrade
 ```
