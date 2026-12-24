@@ -8,6 +8,10 @@
   the login records (`utmp`, `wtmp`, `btmp`) and `/etc/hostname` and `/etc/issue`.
   Seven more SCAP audit rules pass. Deleted files are still logged under `/etc`
   only, so the desktop profile leaves that rule out.
+- `--gui` (#54): the summary page lists what the script turned off (services it
+  disabled and firewall openings you declined) with buttons to turn each back on for
+  now, keep it on, or turn it off again, plus the same commands for a terminal. Each
+  click is logged to `/var/lib/fedora-harden/sessions/gui-changes.log`.
 - OpenSCAP on image-based systems (#75): the scan container now judges the host's
   PAM and crypto-policy files. They are absolute symlinks, which `oscap-chroot`
   resolved inside the container, so rules such as `no_empty_passwords` reported the

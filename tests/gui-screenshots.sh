@@ -7,6 +7,7 @@
 #   question.png  a question answered inside the window
 #   stop.png      Stop asks before ending the run
 #   summary.png   the summary page with follow-up items
+#   turn-back-on.png  the summary scrolled to what the script turned off
 #
 # Usage:
 #   podman build -f Dockerfile.test --target gui -t localhost/fedora-harden:gui .
@@ -107,8 +108,16 @@ ev $'ITEMS'
 ev $'ITEM\tHIGH\tS15\tWireGuard tunnel wg0 did not start. Check: journalctl -u wg-quick@wg0'
 ev $'ITEM\tMEDIUM\tS3\tSecure Boot is disabled. Enable it in the UEFI firmware setup, then check: mokutil --sb-state'
 ev $'ITEM\tLOW\tS14\tReview the arkenfox defaults and add local exceptions in user-overrides.js.'
+ev $'OFF\tservice\tcups\t\tPrinting (CUPS)\tLets you print; runs a print service on this machine.'
+ev $'OFF\tservice\tbluetooth\t\tBluetooth\tHeadphones, mice and keyboards; nearby devices can reach the radio.'
 ev $'END\t0\tFinished. A reboot is recommended to apply kernel, sysctl and PAM changes.' 0.6
 capture summary
+# Scroll the summary to the end: what the script turned off, with its buttons.
+wid="$(xdotool search --onlyvisible --name '^Fedora Hardening$' | head -n 1)"
+eval "$(xdotool getwindowgeometry --shell "$wid")"
+xdotool mousemove "$((X + WIDTH * 2 / 3))" "$((Y + HEIGHT - 120))"
+for _ in $(seq 1 15); do xdotool click 5; done
+capture turn-back-on
 
 exec {TX}>&-
 kill "$WIN_PID" 2>/dev/null

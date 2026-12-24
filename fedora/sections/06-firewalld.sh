@@ -58,6 +58,8 @@ _firewalld_configure() {
 	local svc services_to_allow=()
 	if confirm "Allow 'mdns' through the firewall?"; then
 		services_to_allow+=("mdns")
+	else
+		_fw_declined mdns
 	fi
 	# kde-connect is KDE-specific and requires a custom service XML (not built-in to firewalld).
 	# firewalld_ensure_service queries firewall-cmd --get-services internally, so no pre-caching needed.
@@ -66,6 +68,8 @@ _firewalld_configure() {
 			firewalld_ensure_service "kde-connect" "KDE Connect" \
 				"1714-1764/tcp" "1714-1764/udp"
 			services_to_allow+=("kde-connect")
+		else
+			_fw_declined kde-connect
 		fi
 	fi
 
@@ -78,6 +82,7 @@ _firewalld_configure() {
 			add_action_item 6 LOW "GAMING_FIREWALL_REVIEW" \
 				"Bazzite/gaming spin: review firewall zone after game installs (Steam, Heroic, etc. may request additional ports)."
 		else
+			_fw_declined steam-remote-play
 			info "Skipping Steam Remote Play ports — add manually if needed."
 		fi
 	fi
@@ -87,6 +92,8 @@ _firewalld_configure() {
 		services_to_allow+=("ssh")
 	elif confirm "Allow SSH through the firewall (you'll harden sshd in section 7)?"; then
 		services_to_allow+=("ssh")
+	else
+		_fw_declined ssh
 	fi
 
 	# Add each service with soft-fail guard (INVALID_SERVICE → warn + action item, not abort).
@@ -109,6 +116,11 @@ _firewalld_configure() {
 	fi
 	run "firewall-cmd --list-all || true"
 	ok "firewalld configured."
+}
+
+# A firewall opening the user said no to: recorded so --gui can offer it later.
+_fw_declined() {
+	record_change FIREWALL_DECLINED "drop:$1"
 }
 
 # Print the firewalld CLI to use for permanent configuration. firewall-cmd talks to

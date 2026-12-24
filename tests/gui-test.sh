@@ -60,6 +60,11 @@ close_app() {
 }
 
 # --- 1. dry run: completes, one window with every section done and the summary ----
+# A past run's journal: the summary lists both services it turned off, once each.
+fake=/root/harden-backups-19700101-000000
+mkdir -p "$fake"
+printf '%s\n' "1970-01-01T00:00:00|SERVICE_DISABLE|cups" "1970-01-01T00:00:00|SERVICE_DISABLE|bluetooth" \
+    "1970-01-01T00:00:00|SERVICE_DISABLE|cups" >"$fake/.rollback-journal"
 rc=0
 timeout 300 /opt/fedora-hardening/fedora-harden.sh --gui --dry-run --yes >"$OUT/gui-dryrun.log" 2>&1 || rc=$?
 if ((rc == 0)); then pass "--gui --dry-run --yes exits 0"; else bad "--gui --dry-run exit $rc (124 = hung)"; fi
@@ -77,6 +82,8 @@ if [[ -n "$planned" ]] && ((planned >= 20 && done_n == planned)); then
 else
     bad "sections in the window: '$(state sections)'"
 fi
+if [[ "$(state off)" == 2 ]]; then pass "summary lists what was turned off (2)"; else bad "turned-off rows: '$(state off)' (expected 2)"; fi
+rm -rf "$fake"
 if [[ "$(state headline)" == "Dry run finished"* ]]; then pass "summary page shows the outcome"; else bad "summary headline: '$(state headline)'"; fi
 lines="$(state ok | sed 's/.*lines=//')"
 if ((${lines:-0} > 50)); then pass "activity log filled ($lines lines)"; else bad "activity log has ${lines:-0} lines"; fi

@@ -15,6 +15,27 @@ GUI_RX_FD=""   # Window → script answers and stop requests
 GUI_ENDED=0    # END was sent
 declare -gA GUI_SECTION_TITLES=()
 
+# What the window can turn back on, by unit or firewalld service: "plain name|what
+# turning it back on gives and exposes". Anything not listed shows its own name.
+declare -gA GUI_OFF_LABELS=(
+	["avahi-daemon"]="Device discovery (Avahi)|Finds printers, speakers and shared folders on the network; other devices can find this one."
+	["cups"]="Printing (CUPS)|Lets you print; runs a print service on this machine."
+	["cups-browsed"]="Network printer discovery|Adds network printers by itself; listens for printer announcements on the network."
+	["bluetooth"]="Bluetooth|Headphones, mice and keyboards; nearby devices can reach the radio."
+	["ModemManager"]="Mobile broadband (ModemManager)|Lets you use a 4G or 5G modem."
+	["iscsi"]="Network block storage (iSCSI)|Connects to iSCSI disks on the network."
+	["iscsid"]="Network block storage (iSCSI daemon)|Connects to iSCSI disks on the network."
+	["nfs-server"]="NFS file sharing|Shares folders with other machines; opens a network file service."
+	["rpcbind"]="RPC port mapper (for NFS)|Needed by NFS; answers RPC queries from the network."
+	["telnet.socket"]="Telnet|Unencrypted remote shell: passwords cross the network in plain text. Use SSH instead."
+	["rsh.socket"]="RSH|Unencrypted remote shell: use SSH instead."
+	["rlogin.socket"]="RLogin|Unencrypted remote login: use SSH instead."
+	["mdns"]="Device discovery through the firewall (mDNS)|Other devices can find this one and its shares; opens UDP 5353 to the local network."
+	["kde-connect"]="Phone pairing (KDE Connect)|Pair your phone, share files and notifications; opens ports 1714-1764 to the local network."
+	["ssh"]="SSH through the firewall|Log in to this machine from another one; opens port 22."
+	["steam-remote-play"]="Steam Remote Play|Stream games to other devices; opens Steam's streaming ports."
+)
+
 # /run/fedora-harden/gui (root-only tmpfs, cleared at reboot), falling back to a
 # private /tmp directory.
 gui_dir() {
@@ -57,7 +78,7 @@ setup_ui_mode() {
 	install -m 600 "$SCRIPT_DIR/libexec/fedora-harden-gui.py" "$app"
 
 	# Root often has no UTF-8 locale (sudo -i, pkexec); the window text needs one.
-	local -a env_add=(PYTHONDONTWRITEBYTECODE=1)
+	local -a env_add=(PYTHONDONTWRITEBYTECODE=1 "FH_GUI_CHANGES=$SESSION_DIR/gui-changes.log")
 	[[ "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}" =~ [Uu][Tt][Ff]-?8 ]] || env_add+=(LC_ALL=C.UTF-8)
 	# Writing to the window after it closed must not kill the script (SIGPIPE).
 	trap '' PIPE
@@ -151,6 +172,32 @@ gui_final_summary() {
 	gui_send_items
 }
 
+# List what this script turned off, from every run's journal, so the window can turn
+# it back on: services it disabled, and firewall openings it asked about and left
+# closed. The window checks the live state, and skips openings in a zone that is no
+# longer the default.
+gui_send_off() {
+	local j ts ctype detail kind name zone label key
+	local -A seen=()
+	for j in /root/harden-backups-*/.rollback-journal; do
+		[[ -f "$j" ]] || continue
+		while IFS='|' read -r ts ctype detail; do
+			case "$ctype" in
+			SERVICE_DISABLE) kind=service name="$detail" zone="" ;;
+			FIREWALL_DECLINED)
+				kind=firewall zone="${detail%%:*}" name="${detail#*:}"
+				;;
+			*) continue ;;
+			esac
+			key="$kind:$name"
+			[[ -n "$name" && -z "${seen[$key]:-}" ]] || continue
+			seen[$key]=1
+			label="${GUI_OFF_LABELS[$name]:-$name|}"
+			gui_send OFF "$kind" "$name" "$zone" "${label%%|*}" "${label#*|}"
+		done <"$j"
+	done
+}
+
 # Tell the window the run is over (once; called from the EXIT trap). The window
 # stays open for reading; the script does not wait for it.
 gui_finish() {
@@ -163,6 +210,7 @@ gui_finish() {
 	*) msg="Stopped by an error (exit $rc). Log: ${LOG_WHERE:-$LOG_FILE}" ;;
 	esac
 	gui_send_items
+	gui_send_off
 	gui_send END "$rc" "$msg"
 	# Braces keep the 2>/dev/null to this line; on exec alone it would silence stderr
 	# for the rest of the run.

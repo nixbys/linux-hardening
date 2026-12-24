@@ -30,6 +30,18 @@ Everything happens in one window:
 current step with exit code 130; changes made so far can be undone with
 `--rollback`. The window stays open after the run so you can read the results.
 
+**Turning something back on.** The summary page lists what the script turned off on
+this machine, across all runs: services such as printing, device discovery or
+Bluetooth, and the firewall openings you said no to (mDNS, KDE Connect, SSH, Steam
+Remote Play). Each shows what turning it on gives and exposes, and has three buttons:
+**For now** (until the next restart), **Keep it on** (saved) and **Turn off again**.
+The copy button gives the same commands for a terminal. Every click is written to
+`/var/lib/fedora-harden/sessions/gui-changes.log`, so a later `/etc` change report can
+be matched to your own choices. A quick way to open the list without hardening again:
+`sudo ./fedora-harden.sh --gui --score`.
+
+![What the script turned off, with buttons to turn each back on](screenshots/turn-back-on.png)
+
 The window is a GTK4/libadwaita app (`libexec/fedora-harden-gui.py`). Those libraries and their
 Python bindings come with Fedora Workstation and every Atomic desktop (Silverblue,
 Kinoite, Bazzite, Bluefin), so nothing is layered for the GUI; on other package-based
