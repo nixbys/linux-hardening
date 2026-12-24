@@ -694,6 +694,10 @@ declare -ga _RB_PKGS=()
 platform_undo_change() {
 	local ctype="$1" detail="$2"
 	case "$ctype" in
+	FIREWALL_DECLINED)
+		# An opening section 6 left closed: nothing to undo (the zone files come back
+		# with /etc/firewalld). Recorded so the --gui window can offer it.
+		;;
 	PKG_INSTALL | PKG_INSTALL_START)
 		if ((IS_OSTREE)); then
 			if ((DRY_RUN)); then

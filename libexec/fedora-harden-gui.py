@@ -14,14 +14,19 @@ fields separated by tabs (backslash, tab and newline escaped as \\, \t and \n):
   ITEMS                               (clears the follow-up list)
   ITEM   <HIGH|MEDIUM|LOW|DONE> <section> <text>
   SCORE  <ok|no|na|info> <label> <detail> <fix>   (protection scorecard row)
+  OFF    <service|firewall> <name> <zone> <title> <note>  (turned off by the script)
   END    <exit code> <message>
 
 The window stays open after the script exits so the summary can be read; closing
-it while the run is going asks before stopping the run.
+it while the run is going asks before stopping the run. The window runs as root, so
+its buttons for what the script turned off (OFF) run systemctl and firewall-cmd
+itself, after the script has exited; each change is appended to $FH_GUI_CHANGES.
 """
 
 import os
+import subprocess
 import sys
+import threading
 import time
 
 import gi
@@ -134,6 +139,55 @@ def unescape(s):
 
 def escape(s):
     return s.replace("\\", "\\\\").replace("\t", "\\t").replace("\n", "\\n")
+
+
+OFF_ACTIONS = (("now", "For now"), ("keep", "Keep it on"), ("off", "Turn off again"))
+
+
+def off_commands(kind, name, zone):
+    """Commands for one OFF entry, by action: for now, keep it on, turn off again."""
+    if kind == "firewall":
+        fw = ["firewall-cmd", f"--zone={zone}"]
+        perm = fw + ["--permanent"]
+        return {"now": [fw + [f"--add-service={name}"]],
+                "keep": [fw + [f"--add-service={name}"], perm + [f"--add-service={name}"]],
+                "off": [fw + [f"--remove-service={name}"],
+                        perm + [f"--remove-service={name}"]]}
+    return {"now": [["systemctl", "start", name]],
+            "keep": [["systemctl", "enable", "--now", name]],
+            "off": [["systemctl", "disable", "--now", name]]}
+
+
+def succeeds(cmd):
+    try:
+        return subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                              timeout=30, check=False).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def off_state(kind, name, zone):
+    """'keep' when saved (starts again after a restart), 'now' when only running, else 'off'."""
+    if kind == "firewall":
+        fw = ["firewall-cmd", f"--zone={zone}"]
+        saved = succeeds(fw + ["--permanent", f"--query-service={name}"])
+        running = succeeds(fw + [f"--query-service={name}"])
+    else:
+        saved = succeeds(["systemctl", "is-enabled", "--quiet", name])
+        running = succeeds(["systemctl", "is-active", "--quiet", name])
+    return "keep" if saved else "now" if running else "off"
+
+
+def run_all(cmds):
+    """Run commands in order; return '' or why the first failing one failed."""
+    for cmd in cmds:
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=120, check=False)
+        except (OSError, subprocess.SubprocessError) as exc:
+            return str(exc)
+        if r.returncode != 0:
+            return (r.stderr or r.stdout).strip() or f"exit {r.returncode}"
+    return ""
 
 
 def fmt_clock(seconds):
@@ -424,6 +478,9 @@ class HardenWindow(Adw.ApplicationWindow):
         self.item_count = 0
         self.score_group = None
         self.score = {"ok": 0, "no": 0}
+        self.off_group = None
+        self.off_count = 0
+        self.default_zone = None
         return page
 
     # ── Event handling ───────────────────────────────────────────────────────
@@ -450,6 +507,8 @@ class HardenWindow(Adw.ApplicationWindow):
             self.add_item(args[0], args[1], args[2])
         elif kind == "SCORE":
             self.add_score(args[0], args[1], args[2], args[3])
+        elif kind == "OFF":
+            self.add_off(args[0], args[1], args[2], args[3], args[4])
         elif kind == "END":
             self.end(args[0], args[1])
 
@@ -667,6 +726,9 @@ class HardenWindow(Adw.ApplicationWindow):
                     self.items_page.remove(g)
             for g in self.item_groups:
                 self.items_page.add(g)
+            if self.off_group:  # stays last
+                self.items_page.remove(self.off_group)
+                self.items_page.add(self.off_group)
         row = Adw.ActionRow(title=GLib.markup_escape_text(text),
                             subtitle=f"Section {section.lstrip('S')}" if section else "",
                             title_lines=0)
@@ -681,6 +743,85 @@ class HardenWindow(Adw.ApplicationWindow):
         row.add_suffix(copy)
         group.add(row)
         self.item_count += 1
+
+    # ── Turned off by this script: turn back on for now, keep it on, or off again ─
+    def add_off(self, kind, name, zone, title, note):
+        if kind == "firewall":
+            if self.default_zone is None:
+                try:
+                    self.default_zone = subprocess.run(
+                        ["firewall-cmd", "--get-default-zone"], capture_output=True,
+                        text=True, timeout=30, check=False).stdout.strip()
+                except (OSError, subprocess.SubprocessError):
+                    self.default_zone = ""
+            if not zone or zone != self.default_zone:
+                return  # rolled back, or the zone was changed since
+        if self.off_group is None:
+            self.off_group = Adw.PreferencesGroup(
+                title="Turned off by this script",
+                description="Turn one back on if you need it. For now lasts until the next "
+                            "restart; Keep it on is saved. Plasma's Firewall settings and "
+                            "firewall-config manage everything else.")
+            self.items_page.add(self.off_group)
+        row = Adw.ActionRow(title=GLib.markup_escape_text(title or name), subtitle_lines=0)
+        row.note, row.kind, row.name, row.zone = note, kind, name, zone
+        row.cmds = off_commands(kind, name, zone)
+        row.btns = {}
+        box = Gtk.Box(spacing=6, valign=Gtk.Align.CENTER)
+        for key, label in OFF_ACTIONS:
+            button = Gtk.Button(label=label, visible=False)
+            button.connect("clicked", lambda _b, k=key, r=row: self.off_action(r, k))
+            box.append(button)
+            row.btns[key] = button
+        text = "\n".join(f"{label}: " + " && ".join("sudo " + " ".join(c) for c in row.cmds[key])
+                         for key, label in OFF_ACTIONS)
+        copy = Gtk.Button(icon_name="edit-copy-symbolic", tooltip_text=f"Copy the commands\n{text}")
+        copy.add_css_class("flat")
+        copy.connect("clicked", lambda *_: self.copy_text(text, "Commands copied"))
+        box.append(copy)
+        row.add_suffix(box)
+        self.off_group.add(row)
+        self.off_count += 1
+        self.off_refresh(row)
+
+    def off_refresh(self, row):
+        row.set_subtitle(GLib.markup_escape_text(row.note))
+        threading.Thread(target=lambda: GLib.idle_add(
+            self.off_show, row, off_state(row.kind, row.name, row.zone)), daemon=True).start()
+
+    def off_show(self, row, state):
+        now = {"off": "Off", "now": "On until the next restart", "keep": "On"}[state]
+        row.set_subtitle(GLib.markup_escape_text(f"{row.note}\n{now}" if row.note else now))
+        row.btns["now"].set_visible(state == "off")
+        row.btns["keep"].set_visible(state != "keep")
+        row.btns["off"].set_visible(state != "off")
+        for button in row.btns.values():
+            button.set_sensitive(True)
+        return False
+
+    def off_action(self, row, key):
+        for button in row.btns.values():
+            button.set_sensitive(False)
+        cmds = row.cmds[key]
+        threading.Thread(target=lambda: GLib.idle_add(
+            self.off_done, row, dict(OFF_ACTIONS)[key], cmds, run_all(cmds)), daemon=True).start()
+
+    def off_done(self, row, label, cmds, err):
+        cmd = " && ".join(" ".join(c) for c in cmds)
+        line = f"{label}: {cmd}" + (f" failed: {err}" if err else "")
+        self.add_line("error" if err else "ok", line)
+        path = os.environ.get("FH_GUI_CHANGES")
+        if path:
+            try:
+                os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+                with open(path, "a", encoding="utf-8") as fh:
+                    print(f"{time.strftime('%Y-%m-%dT%H:%M:%S%z')}  {line}", file=fh)
+            except OSError:
+                pass
+        self.toasts.add_toast(Adw.Toast(
+            title=f"Failed: {err.splitlines()[0]}" if err else f"{label}: done", timeout=3))
+        self.off_refresh(row)
+        return False
 
     def end(self, code, message):
         self.close_current()
@@ -740,6 +881,7 @@ class HardenWindow(Adw.ApplicationWindow):
             print(f"ok={self.counts['ok']} warn={self.counts['warn']} "
                   f"error={self.counts['error']} lines={len(self.lines)}", file=fh)
             print(f"items={self.item_count}", file=fh)
+            print(f"off={self.off_count}", file=fh)
             print(f"score_ok={self.score['ok']} score_no={self.score['no']}", file=fh)
             print(f"headline={self.sum_head.get_label()}", file=fh)
             print(f"asks={self.asks}", file=fh)
